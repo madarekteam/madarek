@@ -316,12 +316,106 @@ body.m #menu{opacity:1;visibility:visible}
 @keyframes grow{from{transform:scale(.93);opacity:.4}}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ===== مختبر مدارك ===== */
+.lab{padding:clamp(60px,10vw,130px) 0}
+.tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.tb{font:600 1rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;padding:12px 26px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;transition:.25s}
+.tb.on{background:var(--ink);color:var(--paper)}
+.pn{display:none}.pn.on{display:block}
+.flt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.fc{font:500 .86rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--white);color:var(--ink);cursor:pointer;transition:.2s}
+.fc.on,.fc.dy{background:var(--blue);border-color:var(--blue);color:#fff}
+.ptw{overflow-x:auto;padding:8px 20px 14px;margin-inline:-20px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#ptg{display:grid;grid-template-columns:repeat(18,minmax(46px,1fr));gap:5px;min-width:900px;direction:ltr}
+.ex{aspect-ratio:1;border-radius:9px;border:0;padding:0;display:flex;align-items:center;justify-content:center;position:relative;font:700 1.05rem Arial,sans-serif;cursor:pointer;transition:transform .2s var(--ease),opacity .2s}
+.ex small{position:absolute;top:3px;left:5px;font:500 9px Arial,sans-serif;opacity:.75}
+.ex:hover{transform:scale(1.2);z-index:2}.ex.dim{opacity:.16}
+.ex.sel{outline:3px solid var(--blue);outline-offset:2px;transform:scale(1.14);z-index:3}
+.c0{background:#174de8;color:#fff}.c1{background:#4d78ee;color:#fff}.c2{background:#17191c;color:#f3f0e8}.c3{background:#4a4d52;color:#fff}.c4{background:#8a8d93;color:#fff}.c5{background:#fffdf8;color:#17191c;box-shadow:inset 0 0 0 1.5px #d7d3ca}.c6{background:#7d9bff;color:#17191c}.c7{background:#c9d4fb;color:#17191c}.c8{background:#2b2f36;color:#f3f0e8}.c9{background:#65676a;color:#fff}
+.eic{display:grid;grid-template-columns:1fr 280px;gap:24px;align-items:center;background:var(--white);border:1px solid var(--line);border-radius:32px;padding:28px;margin-top:20px;position:relative}
+.eic .sy{font:700 clamp(4rem,10vw,7rem)/1 Arial,sans-serif;color:var(--blue);direction:ltr;text-align:right}
+.eic h3{font-size:clamp(2rem,5vw,3.2rem)}
+.eic dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin-top:14px}.eic dt{color:var(--muted);font-size:.8rem}.eic dd{margin:0;font-weight:700}
+.eic .cl{display:none}
+.at{width:100%;aspect-ratio:1}.at .o{transform-origin:150px 150px;animation:spin linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rxg{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.stg{background:var(--ink);color:var(--paper);border-radius:32px;padding:26px;position:relative;overflow:hidden;min-height:430px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:18px}
+.slots{display:flex;gap:14px;align-items:center;font-size:2.2rem}
+.sl{width:92px;height:92px;border-radius:50%;border:2px dashed rgba(243,240,232,.4);display:grid;place-items:center;font:700 1.4rem Arial,sans-serif;cursor:pointer;direction:ltr;transition:.25s}
+.sl.f{border-style:solid;background:var(--blue);border-color:var(--blue);transform:scale(1.06)}
+.bk{width:150px;height:170px;border:5px solid var(--paper);border-top:0;border-radius:0 0 34px 34px;position:relative;overflow:hidden}
+.bk i{position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(#7d9bff,#174de8)}
+.bub{position:absolute;bottom:0;width:10px;height:10px;border-radius:50%;background:#fff;opacity:0}
+.stg.bb .bub{animation:bb 1.4s ease-out both}@keyframes bb{0%{opacity:.9;transform:translateY(0)}100%{opacity:0;transform:translateY(-150px)}}
+.stg.fl:after{content:"";position:absolute;inset:0;background:#fff;animation:fo .6s forwards;pointer-events:none}@keyframes fo{from{opacity:.95}to{opacity:0}}
+.stg.sk{animation:sk .5s}@keyframes sk{20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,4px)}80%{transform:translate(4px,-2px)}}
+.tray{display:flex;flex-wrap:wrap;gap:8px}
+.rc{padding:10px 16px;border-radius:16px;border:1.5px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;transition:transform .2s var(--ease)}
+.rc b{font:700 1.1rem Arial,sans-serif;direction:ltr}.rc small{font-size:.72rem;color:var(--muted)}.rc:active{transform:scale(.93)}
+.res{margin-top:14px;padding:18px 20px;border-radius:24px;background:var(--white);border:1px solid var(--line);min-height:112px}
+.res b{display:block;font:700 1.35rem Arial,sans-serif;direction:ltr;color:var(--blue);text-align:right;margin-bottom:4px}
+.rxm{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px;flex-wrap:wrap}
+.bs{position:fixed;pointer-events:none;z-index:95;font:700 22px Arial,sans-serif;color:var(--blue)}
+#pg{position:fixed;top:0;left:0;height:4px;width:0;background:var(--blue);z-index:70}
+#cr{position:fixed;left:0;top:0;width:38px;height:38px;border:2px solid var(--blue);border-radius:50%;pointer-events:none;z-index:90;opacity:0;transition:opacity .3s}
+.dock{display:none}
+@media(hover:none){#cr{display:none}}
+@media(max-width:800px){
+.rxg{grid-template-columns:1fr}.stg{min-height:380px}
+.eic{position:fixed;left:8px;right:8px;bottom:8px;z-index:60;margin:0;grid-template-columns:1fr 120px;padding:22px 18px;transform:translateY(125%);transition:transform .5s var(--ease);box-shadow:0 -12px 60px rgba(23,25,28,.3);border-radius:28px}
+.eic.on{transform:none}.eic .cl{display:block;position:absolute;top:8px;inset-inline-start:12px;border:0;background:none;font-size:1.8rem;line-height:1;color:var(--muted)}
+.eic:before{content:"";position:absolute;top:8px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--line)}
+.eic .sy{font-size:3.6rem}.eic dl{grid-template-columns:1fr}
+.dock{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:55;justify-content:space-around;background:rgba(23,25,28,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:999px;padding:7px}
+.dock a{color:var(--paper);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.88rem;transition:background .25s}.dock a.on{background:var(--blue)}
+body.m .dock,body.lock .dock{display:none}footer{padding-bottom:84px}
+}
+/* ===== المختبر v2 ===== */
+.lab{padding:clamp(50px,9vw,120px) 0}
+.lbt2{background:var(--ink);color:var(--paper);border-radius:44px;padding:clamp(30px,6vw,76px);display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;overflow:hidden;background-image:radial-gradient(520px circle at 85% 10%,rgba(44,97,244,.5),transparent 65%)}
+.lbt2 h2{font-size:clamp(2.6rem,8vw,6rem);margin-bottom:12px}.lbt2 p{opacity:.8;max-width:34ch;margin-bottom:26px;font-size:1.15rem}
+.lbv{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.lbv i{font:700 clamp(1.6rem,4vw,2.6rem) Arial,sans-serif;padding:26px 30px;border-radius:26px;animation:fl2 3.4s ease-in-out infinite alternate}
+.lbv i:nth-child(1){background:var(--blue);color:#fff}.lbv i:nth-child(2){background:var(--white);color:var(--blue);animation-delay:-1s}.lbv i:nth-child(3){background:#fff;color:var(--ink);font-family:'IBM Plex Sans Arabic',sans-serif;animation-delay:-2s}
+@keyframes fl2{to{transform:translateY(-12px) rotate(2deg)}}
+.lbx{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;color:var(--paper);background:var(--ink) radial-gradient(700px circle at 80% -10%,rgba(44,97,244,.45),transparent 60%)}
+.lbx.on{display:flex}
+.lbh{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 8px;font-weight:700;font-size:1.25rem}
+.lbh b{display:grid;place-items:center;width:40px;height:40px;background:var(--blue);color:#fff}
+.lbh em{margin-inline-start:auto;font-style:normal;font-size:.95rem;padding:7px 16px;border-radius:999px;background:rgba(243,240,232,.12)}
+#lbc{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(243,240,232,.35);background:none;color:var(--paper);font-size:1.5rem;cursor:pointer}
+.lbt{padding:8px 20px;margin:0;overflow-x:auto;flex-wrap:nowrap}.lbt .tb{white-space:nowrap}
+.lbb{flex:1;overflow:auto;padding:8px 20px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.lbb>.pn{max-width:1180px;margin-inline:auto}
+.lbx .tb{border-color:rgba(243,240,232,.35);color:var(--paper)}.lbx .tb.on{background:var(--paper);color:var(--ink)}
+.lbx .fc{background:rgba(243,240,232,.08);border-color:rgba(243,240,232,.2);color:var(--paper)}.lbx .fc.on,.lbx .fc.dy{background:var(--blue);border-color:var(--blue)}
+.lbx .eic{z-index:130}
+.lbx.sk{animation:sk2 .45s}.lbx.big{animation:sk3 .9s}
+@keyframes sk2{25%{transform:translate(-8px,4px)}50%{transform:translate(7px,-5px)}75%{transform:translate(-4px,3px)}}
+@keyframes sk3{10%{transform:translate(-22px,12px)}20%{transform:translate(20px,-14px)}30%{transform:translate(-16px,10px)}45%{transform:translate(12px,-8px)}60%{transform:translate(-8px,5px)}80%{transform:translate(4px,-2px)}}
+.lbx .rxg{grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+.lbx .stg{background-color:#0d0f12;border:1px solid rgba(243,240,232,.12);min-height:540px;background-image:linear-gradient(rgba(243,240,232,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(243,240,232,.05) 1px,transparent 1px);background-size:42px 42px}
+#fxc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#flask{width:210px;height:250px;position:relative;z-index:2;filter:drop-shadow(0 0 30px rgba(23,77,232,.5))}
+.lq{transition:fill .8s,transform .9s var(--ease)}
+.sw{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border:6px solid #fff;border-radius:50%;pointer-events:none;z-index:3;animation:sw .9s ease-out forwards}
+@keyframes sw{to{transform:scale(14);opacity:0;border-width:1px}}
+.boom{position:absolute;top:9%;left:0;right:0;text-align:center;font-size:clamp(3rem,10vw,5.5rem);font-weight:700;color:#fff;opacity:0;pointer-events:none;z-index:4;text-shadow:0 0 40px #174de8}
+.boom.on{animation:bm 1.1s var(--ease)}@keyframes bm{0%{opacity:0;transform:scale(.3) rotate(-8deg)}15%{opacity:1;transform:scale(1.2) rotate(3deg)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
+#tlp{position:absolute;bottom:96px;font:700 1.1rem Arial,sans-serif;color:var(--sky);z-index:4}
+.tip{margin-top:12px;padding:14px 18px;border-radius:20px;background:var(--blue);color:#fff;font-weight:500}.tip b{margin-inline-end:8px}
+.tpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:10px}
+.tipc{background:var(--white);color:var(--ink);border-radius:26px;padding:22px;line-height:1.7}.tipc b{display:block;color:var(--blue);font:700 2rem Arial,sans-serif;margin-bottom:6px}
+.tipc.sf{background:var(--blue);color:#fff}.tipc.sf b{color:#fff}.tipc.hl{outline:3px solid #fff}
+@media(max-width:800px){.lbt2{grid-template-columns:1fr;border-radius:32px}.lbx .rxg{grid-template-columns:1fr}.lbx .stg{min-height:440px}#flask{width:170px;height:205px}}
 </style>
 </head>
 <body>
 <header class="nav" id="nav">
   <a class="logo" href="#home"><b>م</b>مَدارك</a>
-  <nav id="menu" aria-label="القائمة الرئيسية"><a href="#about">عن مدارك</a><a href="#series">مساراتنا</a><a href="#event">اللقاء</a><a href="#join">التسجيل</a></nav>
+  <nav id="menu" aria-label="القائمة الرئيسية"><a href="#about">عن مدارك</a><a href="#series">مساراتنا</a><a href="#lab">المختبر</a><a href="#event">اللقاء</a><a href="#join">التسجيل</a></nav>
   <div class="nr"><a class="pill" href="#join">انضم إلينا</a><button class="burger" id="burger" aria-label="القائمة" aria-expanded="false"><i></i><i></i></button></div>
 </header>
 
@@ -355,6 +449,13 @@ body.m #menu{opacity:1;visibility:visible}
       <article class="card c2"><i aria-hidden="true">✳</i><h3>كل شيء تحتاج تعرفه عن...</h3><p>رحلة مبسطة إلى مجالات واسعة؛ من الكيمياء والفيزياء إلى الطب والتقنية.</p></article>
     </div>
   </div>
+</section>
+
+<section class="lab" id="lab">
+  <div class="wrap"><div class="lbt2">
+    <div><h2>مختبر مدارك.</h2><p>مساحة كاملة لك وحدك: جدول دوري تفاعلي، وتجارب تشوف فيها الصوديوم ينفجر في الماء، وتحدٍّ ونصائح.</p><button class="btn b-blue" id="openLab" type="button">ادخل المختبر</button></div>
+    <div class="lbv" aria-hidden="true"><i>Na</i><i>H₂O</i><i>بووم!</i></div>
+  </div></div>
 </section>
 
 <section class="event" id="event">
@@ -407,10 +508,27 @@ body.m #menu{opacity:1;visibility:visible}
 </main>
 
 <footer>
-  <div class="wrap fm"><span>معرفة تتجاوز المألوف</span><span>© مدارك — MADAREK</span></div>
+  <div class="wrap fm"><span>معرفة تتجاوز المألوف</span><span>© مدارك — MADAREK</span><button class="link" id="shareBtn" type="button">ادعُ صديقك</button></div>
   <div class="fw" aria-hidden="true">مدارك</div>
 </footer>
 
+<div class="lbx" id="labx" role="dialog" aria-label="مختبر مدارك">
+  <div class="lbh"><b>م</b><span>مختبر مدارك</span><em id="lpts">0 نقطة</em><button id="lbc" type="button" aria-label="إغلاق">×</button></div>
+  <div class="tabs lbt"><button class="tb on" data-p="pt" type="button">الجدول الدوري</button><button class="tb" data-p="rx" type="button">التفاعلات</button><button class="tb" data-p="tp" type="button">نصائح</button></div>
+  <div class="lbb">
+    <div class="pn on" id="pt"><div class="flt" id="flt"></div><div class="ptw"><div id="ptg"></div></div><div class="eic" id="eic"></div></div>
+    <div class="pn" id="rx"><div class="rxg">
+      <div class="stg" id="stg"><canvas id="fxc"></canvas><div class="boom" id="boom"></div>
+        <div class="slots"><div class="sl" id="s0">A</div><span>+</span><div class="sl" id="s1">B</div></div>
+        <svg id="flask" viewBox="0 0 200 240"><defs><clipPath id="fk"><path d="M78 14h44v72l58 116q9 26-15 26H35q-24 0-15-26l58-116z"/></clipPath></defs><g clip-path="url(#fk)"><rect class="lq" id="lq" x="0" y="130" width="200" height="120" fill="#7d9bff"/></g><path d="M78 14h44v72l58 116q9 26-15 26H35q-24 0-15-26l58-116z" fill="rgba(243,240,232,.06)" stroke="#f3f0e8" stroke-width="6" stroke-linejoin="round"/><path d="M70 14h60" stroke="#f3f0e8" stroke-width="8" stroke-linecap="round"/></svg>
+        <div id="tlp"></div><button class="btn b-blue" id="go" type="button">تفاعل!</button></div>
+      <div><div class="tray" id="tray"></div><div class="res" id="res">اختر مادتين ثم اضغط «تفاعل!»</div><div class="tip" id="tip"></div><div class="rxm"><span id="prg"></span><button class="link" id="chb" type="button">ابدأ التحدي</button></div></div>
+    </div></div>
+    <div class="pn" id="tp"><div class="tpg" id="tpg"></div><div class="rxm" style="margin-top:18px"><button class="btn b-blue" id="rt" type="button">نصيحة عشوائية</button></div></div>
+  </div>
+</div>
+<div id="pg"></div><div id="cr"></div>
+<nav class="dock" id="dock" aria-label="تنقل سريع"><a href="#home" class="on">الرئيسية</a><a href="#lab">المختبر</a><a href="#event">اللقاء</a><a href="#join">سجّل</a></nav>
 <dialog id="archive" aria-label="أرشيف اللقاءات"><div class="in"><button class="x" data-x aria-label="إغلاق">×</button>
   <div><h3>أرشيف لقاءات مدارك.</h3><div id="pastEventsList">جاري تحميل اللقاءات السابقة...</div></div></div></dialog>
 
@@ -627,13 +745,17 @@ new QRCode(q,{
 }
 $('#confirmRegistration').onclick=()=>{const d=$('#ticketModal');d.classList.add('done');d.scrollTop=0};
 $('#downloadTicket').onclick=async function(){
-  const b=this;b.disabled=true;b.textContent='جارٍ تجهيز الصورة...';
+  const b=this;b.disabled=true;b.textContent='جارٍ تجهيز الصورة...';let fr;
   try{
     await document.fonts.ready;
-    const c=await html2canvas($('#ticketCard'),{scale:2,backgroundColor:'#f3f0e8',useCORS:true});
+    fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-9999px;top:0;width:940px;height:900px;border:0';document.body.appendChild(fr);
+    const d=fr.contentDocument;d.open();
+    d.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+[...document.querySelectorAll('link[rel=stylesheet],style')].map(n=>n.outerHTML).join('')+'</head><body style="margin:0;padding:20px;width:940px;background:#f3f0e8;overflow:visible">'+$('#ticketCard').outerHTML+'</body></html>');d.close();
+    await new Promise(r=>setTimeout(r,700));if(d.fonts)await d.fonts.ready;
+    const c=await html2canvas(d.querySelector('#ticketCard'),{scale:2,backgroundColor:'#f3f0e8',useCORS:true});
     const a=document.createElement('a');a.download='Madarek-Ticket.png';a.href=c.toDataURL('image/png');a.click();
   }catch(e){alert('تعذر تحميل التذكرة. يمكنك أخذ لقطة شاشة لها.')}
-  finally{b.disabled=false;b.textContent='تحميل التذكرة'}
+  finally{fr&&fr.remove();b.disabled=false;b.textContent='تحميل التذكرة'}
 };
 
 /* إرسال التسجيل */
@@ -663,6 +785,113 @@ $('#suggestionForm').addEventListener('submit',async function(e){
   }catch(x){st.textContent=errMsg(x,'حدث خطأ أثناء الإرسال. حاول مرة أخرى.')}
   finally{b.disabled=false;b.textContent='إرسال الاقتراح'}
 });
+
+/* ===== المختبر + التفاعلات ===== */
+(()=>{
+const SY='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(' ');
+const NM='هيدروجين هيليوم ليثيوم بيريليوم بورون كربون نيتروجين أكسجين فلور نيون صوديوم ماغنيسيوم ألومنيوم سيليكون فوسفور كبريت كلور أرغون بوتاسيوم كالسيوم سكانديوم تيتانيوم فاناديوم كروم منغنيز حديد كوبالت نيكل نحاس زنك غاليوم جرمانيوم زرنيخ سيلينيوم بروم كريبتون روبيديوم سترونتيوم إتريوم زركونيوم نيوبيوم موليبدينوم تكنيشيوم روثينيوم روديوم بلاديوم فضة كادميوم إنديوم قصدير أنتيمون تيلوريوم يود زينون سيزيوم باريوم لانثانوم سيريوم براسيوديميوم نيوديميوم بروميثيوم ساماريوم يوروبيوم غادولينيوم تربيوم ديسبروسيوم هولميوم إربيوم ثوليوم إتربيوم لوتيتيوم هافنيوم تنتالوم تنغستن رينيوم أوزميوم إيريديوم بلاتين ذهب زئبق ثاليوم رصاص بزموت بولونيوم أستاتين رادون'.split(' ');
+const CAT=['فلزات قلوية','قلوية أرضية','فلزات انتقالية','فلزات ضعيفة','أشباه فلزات','لافلزات','هالوجينات','غازات نبيلة','لانثانيدات','أكتينيدات'];
+const rg=(a,b)=>[...Array(b-a+1)].map((_,i)=>a+i);
+const SET=[[3,11,19,37,55,87],[4,12,20,38,56,88],[...rg(21,30),...rg(39,48),...rg(72,80),...rg(104,112)],[13,31,49,50,81,82,83,84,...rg(113,116)],[5,14,32,33,51,52],[1,6,7,8,15,16,34],[9,17,35,53,85,117],[2,10,18,36,54,86,118],rg(57,71),rg(89,103)];
+const cat=n=>SET.findIndex(x=>x.includes(n));
+const pos=n=>n<2?[1,1]:n<3?[1,18]:n<5?[2,n-2]:n<11?[2,n+8]:n<13?[3,n-10]:n<19?[3,n]:n<37?[4,n-18]:n<55?[5,n-36]:n<57?[6,n-54]:n<72?[8,n-54]:n<87?[6,n-68]:n<89?[7,n-86]:n<104?[9,n-86]:[7,n-100];
+const SUB=[[1,2],[2,2],[2,6],[3,2],[3,6],[4,2],[3,10],[4,6],[5,2],[4,10],[5,6],[6,2],[4,14],[5,10],[6,6],[7,2],[5,14],[6,10],[7,6]];
+const EX={24:[2,8,13,1],29:[2,8,18,1],46:[2,8,18,18],47:[2,8,18,18,1],79:[2,8,18,32,18,1]};
+const shells=n=>{if(EX[n])return EX[n];const l=[];let r=n;for(const[a,c]of SUB){const t=Math.min(r,c);l[a-1]=(l[a-1]||0)+t;r-=t;if(!r)break}return l.map(x=>x||0)};
+const vib=(n=25)=>navigator.vibrate&&navigator.vibrate(n);
+function burst(x,y,n=16){if(still)return;for(let i=0;i<n;i++){const e=document.createElement('span');e.className='bs';e.textContent=SY[Math.random()*54|0];e.style.left=x+'px';e.style.top=y+'px';document.body.appendChild(e);const a=Math.random()*6.28,d=80+Math.random()*170;e.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+70}px) scale(.3) rotate(${Math.random()*360}deg)`,opacity:0}],{duration:900+Math.random()*500,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>e.remove()}}
+function atomSvg(n){const L=shells(n),R=L.length,sp=100/R;let g='';L.forEach((c,k)=>{const r=44+k*sp;g+=`<circle cx="150" cy="150" r="${r}" fill="none" stroke="#17191c" stroke-opacity=".22"/><g class="o" style="animation-duration:${6+k*3}s;animation-direction:${k%2?'reverse':'normal'}">`;for(let i=0;i<c;i++){const a=i*6.2832/c;g+=`<circle cx="${150+r*Math.cos(a)}" cy="${150+r*Math.sin(a)}" r="${R>5?4:5.5}" fill="#174de8"/>`}g+='</g>'});return `<svg class="at" viewBox="0 0 300 300">${g}<circle cx="150" cy="150" r="30" fill="#17191c"/><text x="150" y="158" text-anchor="middle" font-family="Arial" font-weight="700" font-size="22" fill="#fff">${SY[n-1]}</text></svg>`}
+/* الجدول */
+const g=$('#ptg');
+SY.forEach((s,i)=>{const n=i+1,[r,c]=pos(n),b=document.createElement('button');b.className='ex c'+cat(n);b.dataset.n=n;b.style.gridRow=r;b.style.gridColumn=c;if(r==8)b.style.marginTop='14px';b.innerHTML=`<small>${n}</small>${s}`;b.setAttribute('aria-label',NM[i]||s);b.onclick=()=>sel(n,1);g.appendChild(b)});
+function sel(n,open){$$('.ex').forEach(e=>e.classList.toggle('sel',+e.dataset.n===n));const L=shells(n),c=cat(n),[r,cc]=pos(n);
+$('#eic').innerHTML=`<button class="cl" type="button" aria-label="إغلاق">×</button><div><div class="sy">${SY[n-1]}</div><h3>${NM[n-1]||'عنصر رقم '+n}</h3><dl><div><dt>العدد الذري</dt><dd>${n}</dd></div><div><dt>الصنف</dt><dd>${CAT[c]||'—'}</dd></div><div><dt>التوزيع في المدارات</dt><dd>${L.join(' · ')}</dd></div><div><dt>الدورة / المجموعة</dt><dd>${r>7?'—':r} / ${r>7?'—':cc}</dd></div></dl></div><div>${atomSvg(n)}</div>`;
+$('#eic .cl').onclick=()=>$('#eic').classList.remove('on');if(open){$('#eic').classList.add('on');vib(20)}}
+const eic=$('#eic');let y0=0;eic.addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true});eic.addEventListener('touchmove',e=>{if(e.touches[0].clientY-y0>70)eic.classList.remove('on')},{passive:true});
+const fl=$('#flt'),day=(Date.now()/864e5|0)%86;
+const dy=document.createElement('button');dy.className='fc dy';dy.textContent='عنصر اليوم: '+SY[day]+' · '+NM[day];dy.onclick=()=>{sel(day+1,1);burst(innerWidth/2,innerHeight/2,10)};fl.appendChild(dy);
+CAT.forEach((t,k)=>{const b=document.createElement('button');b.className='fc';b.textContent=t;b.onclick=()=>{const on=b.classList.toggle('on');$$('.fc').forEach(x=>x!==b&&x.classList.remove('on'));$$('.ex').forEach(e=>e.classList.toggle('dim',on&&!e.classList.contains('c'+k)));vib(10)};fl.appendChild(b)});
+sel(1,0);
+$$('.tb').forEach(b=>b.onclick=()=>{$$('.tb').forEach(x=>x.classList.toggle('on',x===b));$$('.pn').forEach(p=>p.classList.toggle('on',p.id===b.dataset.p));eic.classList.remove('on');vib(10)});
+/* لمسات الموقع */
+addEventListener('scroll',()=>{$('#pg').style.width=scrollY/(document.documentElement.scrollHeight-innerHeight)*100+'%'},{passive:true});
+if(hov&&!still){const c=$('#cr');let x=0,y=0,tx=0,ty=0,h=0;addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY;c.style.opacity=1});document.addEventListener('pointerover',e=>{h=!!e.target.closest('a,button,.ex,.sl,select,input,textarea')});(function l(){x+=(tx-x)*.18;y+=(ty-y)*.18;c.style.transform=`translate(${x-19}px,${y-19}px) scale(${h?1.7:1})`;requestAnimationFrame(l)})();
+$$('.btn,.pill').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.18}px,${(e.clientY-r.top-r.height/2)*.28}px)`});b.addEventListener('pointerleave',()=>b.style.transform='')})}
+const dk=$$('#dock a'),io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)dk.forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+e.target.id))}),{threshold:.35});['home','lab','event','join'].forEach(id=>io.observe($('#'+id)));
+$('#shareBtn').onclick=async()=>{const d={title:'مدارك',text:'دورة كل شيء تحتاج تعرفه عن الكيمياء — سجّل معنا!',url:location.href};try{navigator.share?await navigator.share(d):(await navigator.clipboard.writeText(d.url),alert('تم نسخ الرابط'))}catch(e){}};
+let tp=0,tt;$('.logo').addEventListener('click',()=>{tp++;clearTimeout(tt);tt=setTimeout(()=>tp=0,1500);if(tp>=5){tp=0;burst(innerWidth/2,innerHeight/3,34);vib([20,30,20])}});
+})();
+/* ===== مختبر مدارك: صفحة مستقلة + تفاعلات مع مؤثرات ===== */
+(()=>{
+const L=$('#labx'),vib=n=>navigator.vibrate&&navigator.vibrate(n),SYM='H He Li C N O Na Mg Cl K Fe Au'.split(' ');
+let AC;
+function snd(k){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+const nb=(d,f,g,ty)=>{const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),gn=AC.createGain();s.buffer=b;fl.type=ty||'lowpass';fl.frequency.value=f;gn.gain.setValueAtTime(g,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(gn);gn.connect(AC.destination);s.start(t)};
+if(k=='x'){nb(1.5,500,1.2);nb(.9,3500,.3,'highpass');const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(28,t+.6);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.8)}
+else if(k=='f')nb(.7,1800,.6);else if(k=='b')nb(1.3,6500,.22,'highpass');else if(k=='r')nb(1.6,900,.12);else nb(.12,2500,.25)}catch(e){}}
+/* فتح وإغلاق المختبر */
+function openLab(e){if(L.classList.contains('on'))return;const r=e&&e.currentTarget&&e.currentTarget.getBoundingClientRect?e.currentTarget.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+L.classList.add('on');document.body.classList.add('lock');fit();snd('t');vib(20);history.pushState({lab:1},'');
+if(!still&&L.animate)L.animate([{clipPath:`circle(0px at ${r.left+r.width/2}px ${r.top+r.height/2}px)`},{clipPath:`circle(150% at ${r.left+r.width/2}px ${r.top+r.height/2}px)`}],{duration:750,easing:'cubic-bezier(.2,.8,.2,1)'})}
+function closeLab(fromPop){L.classList.remove('on');document.body.classList.remove('lock');$('#eic').classList.remove('on');if(!fromPop&&history.state&&history.state.lab)history.back()}
+$('#openLab').addEventListener('click',openLab);$('#lbc').onclick=()=>closeLab();
+$$('a[href="#lab"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openLab(e)}));
+addEventListener('popstate',()=>{if(L.classList.contains('on'))closeLab(1)});addEventListener('keydown',e=>{if(e.key=='Escape'&&L.classList.contains('on'))closeLab()});
+/* المؤثرات */
+const st=$('#stg'),cv=$('#fxc'),cx=cv.getContext('2d');let P=[],raf=0,W=0,H=0;
+function fit(){const r=st.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',fit);$$('.tb').forEach(b=>b.addEventListener('click',()=>setTimeout(fit,60)));
+function emit(n,o){for(let i=0;i<n;i++){const a=(o.a0==null?0:o.a0)+Math.random()*(o.a1==null?6.28:o.a1),v=o.v*(.4+Math.random()*.9);P.push({x:o.x,y:o.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:o.g||0,l:0,L:o.L*(.6+Math.random()*.8),r:o.r*(.5+Math.random()),c:o.c[Math.random()*o.c.length|0],s:o.s||0})}if(!raf)raf=requestAnimationFrame(loop)}
+function loop(){cx.clearRect(0,0,W,H);P=P.filter(p=>p.l<p.L);P.forEach(p=>{p.l++;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;const t=1-p.l/p.L;cx.globalAlpha=Math.max(0,t);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r*(p.s?2-t:t+.3),0,6.28);cx.fill()});cx.globalAlpha=1;raf=P.length?requestAnimationFrame(loop):0}
+const org=()=>{const r=st.getBoundingClientRect(),f=$('#flask').getBoundingClientRect();return[f.left-r.left+f.width/2,f.top-r.top+f.height*.55]};
+function ring(x,y,d){const e=document.createElement('div');e.className='sw';e.style.left=x+'px';e.style.top=y+'px';if(d)e.style.animationDelay=d+'s';st.appendChild(e);setTimeout(()=>e.remove(),1200)}
+const C={f:['#ffb347','#fff','#7d9bff','#174de8'],w:['#fff','#f3f0e8','#7d9bff'],k:['#d2b6ff','#fff','#7d9bff'],s:['#2b2f36','#4a4d52'],r:['#8a5a3c','#b9764c']};
+function fx(t,k){if(still)return;fit();const[x,y]=org();
+if(t=='x'){ring(x,y);ring(x,y,.15);emit(150,{x,y,v:10,g:.2,L:62,r:3.2,c:k=='K'?C.k:C.f});emit(36,{x,y,v:3,g:-.05,L:75,r:10,c:C.s,s:1,a0:-3.6,a1:2.2});emit(30,{x,y,v:5,g:-.1,L:52,r:6,c:C.w,s:1,a0:-3.4,a1:2})}
+else if(t=='f'){ring(x,y);emit(70,{x,y,v:7,g:.05,L:42,r:2.6,c:C.w})}
+else if(t=='b'){for(let i=0;i<70;i++)setTimeout(()=>emit(1,{x:x+(Math.random()-.5)*80,y:y+40,v:1.3,g:-.06,L:75,r:4.5,c:C.w,a0:-2.3,a1:1.4}),i*26)}
+else if(t=='r'){for(let i=0;i<40;i++)setTimeout(()=>emit(1,{x:x+(Math.random()-.5)*90,y:y+10,v:.6,g:.02,L:70,r:3,c:C.r}),i*45)}}
+/* بيانات التفاعلات: [أ، ب، معادلة، ناتج، مؤثر، شرح، نصيحة، كلمة، لون السائل] */
+const RS={H2:['H₂','هيدروجين'],O2:['O₂','أكسجين'],Na:['Na','صوديوم'],K:['K','بوتاسيوم'],Cl2:['Cl₂','كلور'],Mg:['Mg','ماغنيسيوم'],Fe:['Fe','حديد'],C:['C','كربون'],HCl:['HCl','حمض'],NaOH:['NaOH','قاعدة'],H2O:['H₂O','ماء']};
+const RX=[['H2','O2','2H₂ + O₂ → 2H₂O','ماء','f','احتراق الهيدروجين يعطيك ماء!','الهيدروجين وقود المستقبل: ناتج احتراقه ماء فقط.','فلاش!','#cfe0ff'],
+['Na','Cl2','2Na + Cl₂ → 2NaCl','ملح الطعام','f','معدن متفجّر + غاز سام = ملح آمن!','في الرابطة الأيونية ذرة تعطي إلكترونًا وذرة تأخذه.','فلاش!','#ffffff'],
+['Na','H2O','2Na + 2H₂O → 2NaOH + H₂↑','قاعدة وهيدروجين','x','انفجار! الصوديوم يشتعل فوق الماء ويحرّر هيدروجين.','لهذا تُحفظ الفلزات القلوية تحت الزيت، بعيدًا عن الماء.','بووم!','#b9c8ff'],
+['K','H2O','2K + 2H₂O → 2KOH + H₂↑','بوتاسيوم + ماء','x','أعنف من الصوديوم، ولهب بنفسجي!','كلما نزلت في المجموعة الأولى زادت الشراسة.','بووووم!','#d9c8ff'],
+['Mg','O2','2Mg + O₂ → 2MgO','أكسيد الماغنيسيوم','f','وميض أبيض ساطع!','شرائط الماغنيسيوم تُستخدم في الألعاب النارية.','وميض!','#ffffff'],
+['Fe','O2','4Fe + 3O₂ → 2Fe₂O₃','صدأ','r','أكسدة بطيئة… وهذا هو الصدأ.','الطلاء والجلفنة يمنعان الأكسجين من الوصول للحديد.','صدأ…','#8a5a3c'],
+['C','O2','C + O₂ → CO₂','ثاني أكسيد الكربون','f','احتراق الكربون.','الاحتراق الناقص يعطي CO السام؛ لا تشغّل مدفأة في غرفة مغلقة.','لهب!','#9aa3b5'],
+['HCl','NaOH','HCl + NaOH → NaCl + H₂O','ملح وماء','b','تعادل: حمض + قاعدة!','عند التعادل يقترب pH من 7.','تعادل!','#7d9bff'],
+['H2','Cl2','H₂ + Cl₂ → 2HCl','حمض الهيدروكلوريك','f','يتحدان بوميض ضوئي.','بعض التفاعلات يبدأها الضوء!','فلاش!','#d8e3ff'],
+['Mg','HCl','Mg + 2HCl → MgCl₂ + H₂↑','غاز هيدروجين','b','فقاعات هيدروجين!','فقاعات الغاز من علامات حدوث تفاعل كيميائي.','فقاعات!','#7d9bff']];
+const TIPS=['احفظ العناصر بعائلاتها: كل عمود في الجدول له طباع واحدة.','المعادلة لازم تتوازن: عدد الذرات قبل التفاعل = بعده.','الإلكترونات الخارجية هي اللي تحدد سلوك العنصر.','ابدأ أي مسألة بكتابة المعطيات والمطلوب.','لا تسأل «وش حصل» فقط، اسأل «ليش حصل».','راجع الدرس بعد 24 ساعة؛ التكرار المتباعد يثبّت المعلومة.','اشرح الدرس لزميلك: إذا قدرت تشرحه فأنت فاهمه.'];
+const SAFE='السلامة أولًا: لا تجرّب الفلزات القلوية مع الماء إلا بإشراف معلمك وفي المختبر.';
+let S=[null,null],found=new Set(),pts=0,ch={on:0,r:0,sc:0,st:0,t:null};
+try{found=new Set(JSON.parse(localStorage.getItem('mdk_f')||'[]'));pts=+localStorage.getItem('mdk_p')||0}catch(e){}
+const sv=()=>{try{localStorage.setItem('mdk_f',JSON.stringify([...found]));localStorage.setItem('mdk_p',pts)}catch(e){}};
+const best=()=>{try{return+localStorage.getItem('mdk_b')||0}catch(e){return 0}};
+const res=h=>$('#res').innerHTML=h,tip=t=>$('#tip').innerHTML='<b>نصيحة</b>'+t,upd=()=>{$('#lpts').textContent=pts+' نقطة';$('#prg').textContent='اكتشفت '+found.size+' من '+RX.length+' تفاعلات'};
+const draw=()=>[0,1].forEach(i=>{const e=$('#s'+i),v=S[i];e.textContent=v?RS[v][0]:i?'B':'A';e.classList.toggle('f',!!v)});
+Object.keys(RS).forEach(k=>{const b=document.createElement('button');b.className='rc';b.type='button';b.innerHTML=`<b>${RS[k][0]}</b><small>${RS[k][1]}</small>`;b.onclick=()=>{const i=S[0]?S[1]?-1:1:0;if(i<0)return;S[i]=k;draw();vib(15);snd('t')};$('#tray').appendChild(b)});
+[0,1].forEach(i=>$('#s'+i).onclick=()=>{S[i]=null;draw()});
+const shake=c=>{L.classList.remove('sk','big');void L.offsetWidth;L.classList.add(c);setTimeout(()=>L.classList.remove(c),950)};
+const boom=t=>{const b=$('#boom');b.textContent=t;b.classList.remove('on');void b.offsetWidth;b.classList.add('on')};
+function nextCh(){ch.t=RX[Math.random()*RX.length|0];res(`<b>التحدي ${ch.r+1} / 5</b><span>أنتج: «${ch.t[3]}»</span>`);S=[null,null];draw()}
+$('#chb').onclick=()=>{ch.on=!ch.on;$('#chb').textContent=ch.on?'إنهاء التحدي':'ابدأ التحدي';if(ch.on){ch.r=ch.sc=ch.st=0;nextCh();tip('فكّر في المنتج ثم اختر المتفاعلات.')}else res('انتهى التحدي. جرّب مزيجًا حرًّا!')};
+$('#go').onclick=()=>{const[a,b]=S;if(!a||!b){res('اختر مادتين أولًا.');vib(20);return}
+const r=RX.find(x=>(x[0]==a&&x[1]==b)||(x[0]==b&&x[1]==a)),lq=$('#lq');$('#tlp').textContent='';
+if(!r){shake('sk');boom('لا شيء!');snd('t');vib([30,40,30]);res('<b>لا يوجد تفاعل</b><span>مو كل خلطة تتفاعل!</span>');tip('التفاعل يحتاج ميلًا لتبادل الإلكترونات بين المواد.');if(ch.on)ch.st=0;S=[null,null];draw();return}
+lq.style.fill=r[8];lq.style.transform='translateY(-26px)';setTimeout(()=>lq.style.transform='',2600);
+boom(r[7]);fx(r[4],a=='K'||b=='K'?'K':'');snd(r[4]);vib(r[4]=='x'?[60,40,120,40,60]:45);if(r[4]=='x')shake('big');else if(r[4]=='f')shake('sk');
+if(r[4]=='r'){let d=0;const iv=setInterval(()=>{d+=15;$('#tlp').textContent='بعد '+Math.min(d,365)+' يوم';if(d>=365)clearInterval(iv)},40)}
+tip(r[6]);
+if(ch.on){if(r[3]==ch.t[3]){ch.st++;const g=10+ch.st*2;ch.sc+=g;pts+=g;ch.r++;if(ch.r>=5){const bt=Math.max(best(),ch.sc);try{localStorage.setItem('mdk_b',bt)}catch(e){}res(`<b>انتهى التحدي!</b><span>نقاطك ${ch.sc} — أفضل نتيجة ${bt}</span>`);ch.on=0;$('#chb').textContent='ابدأ التحدي';S=[null,null];draw()}else{res(`<b>صح! ${r[2]}</b><span>+${g} نقطة</span>`);setTimeout(nextCh,1800)}}else{ch.st=0;res('<b>ليس هذا المطلوب</b><span>فكّر في المنتج وجرّب مرة ثانية.</span>');S=[null,null];draw()}sv();upd();return}
+let ex='';if(!found.has(r[2])){found.add(r[2]);pts+=5;ex=' — اكتشاف جديد +5 نقاط';sv()}
+res(`<b>${r[2]}</b><span>${r[5]}${ex}</span>`);upd();S=[null,null];setTimeout(draw,900)};
+/* النصائح */
+const tg=$('#tpg');tg.innerHTML=`<div class="tipc sf"><b>!</b>${SAFE}</div>`+TIPS.map((t,i)=>`<div class="tipc"><b>${i+1}</b>${t}</div>`).join('');
+$('#rt').onclick=()=>{const c=$$('.tipc:not(.sf)');c.forEach(x=>x.classList.remove('hl'));const e=c[Math.random()*c.length|0];e.classList.add('hl');e.scrollIntoView({block:'center',behavior:'smooth'});vib(15);snd('t')};
+tip(TIPS[Math.random()*TIPS.length|0]);upd();draw();
+})();
 </script>
 </body>
 </html>
