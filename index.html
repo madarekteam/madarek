@@ -469,6 +469,55 @@ body.m .qfab,body.lock .qfab,body.m .qpop,body.lock .qpop{display:none}
 .ex[style*="margin-top"]{margin-top:8px!important}
 .ex.sel{outline-width:2px;outline-offset:1px;transform:scale(1.4)}
 }
+
+/* ===== الحسابات ===== */
+#ticketImg{margin-top:16px;text-align:center;color:var(--muted);font-size:.9rem}#ticketImg img{display:block;width:min(340px,100%);margin:10px auto 0;border-radius:14px;-webkit-touch-callout:default}
+.me{display:flex;align-items:center;gap:8px;border:0;cursor:pointer;margin-inline-start:8px;padding:4px;border-radius:999px;background:var(--blue);color:#fff;font:600 .95rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;min-height:44px}
+.me span{padding-inline:14px}.me.in{background:var(--white);color:var(--ink);border:1.5px solid var(--line)}.me.in span{padding-inline:0 10px;max-width:9ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.av{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--blue) center/cover;color:#fff;font-size:1.15rem;font-weight:700}
+body.m .me{visibility:hidden}
+#auth,#acc{width:min(940px,96vw);border-radius:36px;overflow:hidden auto}#acc{width:min(560px,96vw)}
+.au{display:grid;grid-template-columns:.85fr 1.15fr;min-height:600px}
+.au-art{position:relative;overflow:hidden;background:var(--blue);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+.au-art:before,.au-art:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:var(--sky);filter:blur(60px);opacity:.55;animation:blob 7s ease-in-out infinite alternate}
+.au-art:before{top:-90px;right:-80px}.au-art:after{bottom:-100px;left:-80px;background:var(--ink);animation-delay:-3s}
+@keyframes blob{to{transform:translate(40px,50px) scale(1.3)}}
+.au-art>*{position:relative;z-index:1}
+.buddy{width:210px;height:210px;overflow:visible;animation:fl 3s ease-in-out infinite alternate}
+.buddy .orb{transform-origin:100px 100px;animation:spin 14s linear infinite}
+.buddy .eye{transition:transform .18s;transform-box:fill-box;transform-origin:center}
+.buddy.shy .eye{transform:scaleY(.12)!important}
+.buddy.joy{animation:joy .7s var(--ease) 2}@keyframes joy{40%{transform:translateY(-28px) rotate(12deg) scale(1.12)}}
+.say{background:#fff;color:var(--ink);border-radius:22px;padding:10px 18px;font-weight:600;min-height:3em;display:grid;place-items:center;max-width:26ch}
+.say.pp{animation:pop2 .45s var(--ease)}
+.chips i{position:absolute;font:700 1.1rem Arial,sans-serif;font-style:normal;direction:ltr;background:rgba(255,255,255,.16);padding:7px 13px;border-radius:14px;animation:fl2 3s ease-in-out infinite alternate}
+.au-body{position:relative;padding:70px clamp(20px,4vw,42px) 30px}
+.au-body h3{font-size:2rem;margin-bottom:6px}.au-body .sub{color:var(--muted)}
+.dots{display:flex;gap:6px;margin-bottom:18px}.dots i{height:7px;width:22px;border-radius:9px;background:var(--line);transition:.4s var(--ease)}.dots i.on{background:var(--blue);width:44px}
+.view{animation:slide .45s var(--ease)}@keyframes slide{from{opacity:0;transform:translateX(-30px)}}
+.view .btn{width:100%;margin-top:18px}
+.soc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.soc .btn{margin:0;background:var(--white);border:1.5px solid var(--line);color:var(--ink);gap:10px;padding:13px}
+.soc b{font:700 1.15rem Arial,sans-serif;color:var(--blue)}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.9rem;margin-top:16px}.or:before,.or:after{content:"";height:1px;background:var(--line);flex:1}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.swt{display:flex;justify-content:center;gap:18px;margin-top:14px;flex-wrap:wrap}.swt .link{color:var(--blue)}
+.err{color:#b4232a;font-weight:600;min-height:1.7em;margin-top:10px}.err.ok{color:#285d35}
+.shake{animation:shk .45s}@keyframes shk{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.mail{font-size:5rem;text-align:center;animation:fl 1.4s ease-in-out infinite alternate}
+.meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.meter i{display:block;height:100%;width:0;transition:.4s var(--ease)}
+.pw{position:relative}.pw button{position:absolute;inset-inline-end:8px;bottom:9px;border:0;background:none;cursor:pointer;color:var(--blue);font:600 .85rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;padding:6px}
+input[type=email],input[type=password],.ltr{direction:ltr;text-align:right}
+.cf{position:fixed;top:-16px;width:10px;height:16px;z-index:200;pointer-events:none}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pics button{width:46px;height:46px;border-radius:50%;border:2px solid var(--line);background:var(--white);font-size:1.4rem;cursor:pointer;transition:transform .2s var(--ease)}
+.pics button:hover{transform:scale(1.15)}.pics button.on{border-color:var(--blue);box-shadow:0 0 0 4px rgba(23,77,232,.2)}
+.bigav{width:110px;height:110px;font-size:3.2rem;margin:0 auto 8px;box-shadow:0 0 0 6px var(--white),0 0 0 8px var(--blue)}
+#acc .btn{width:100%;margin-top:14px}#acc details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}#acc summary{cursor:pointer;font-weight:600}
+.quick{text-align:center}.quick .av{width:84px;height:84px;font-size:2.4rem;margin:10px auto;animation:fl 2.5s ease-in-out infinite alternate}
+.quick .btn{margin-top:12px}
+#joinHint{width:100%;margin-bottom:8px;padding:14px;border-radius:18px;border:1.5px dashed var(--blue);background:rgba(23,77,232,.06);color:var(--blue);font:600 1rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;cursor:pointer}
+@media(max-width:800px){.au{grid-template-columns:1fr;min-height:0}.au-art{padding:62px 16px 16px;gap:6px}.buddy{width:112px;height:112px}.chips{display:none}.au-body{padding:22px 18px 28px}#auth .x{background:#fff}.soc{grid-template-columns:1fr}.logo{font-size:1.05rem;padding-inline-start:6px}}
+.p2 .hint{color:#fff}.hint[hidden]{display:none}
+.au-art>.chips{position:absolute;inset:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -689,8 +738,27 @@ body.m .qfab,body.lock .qfab,body.m .qpop,body.lock .qpop{display:none}
     <div class="acts"><button class="btn b-blue" id="downloadTicket" type="button">تحميل التذكرة</button><button class="btn b-line" data-x type="button">العودة إلى مدارك</button></div>
   </div></div></dialog>
 
+<dialog id="auth" aria-label="حساب الطالب"><button class="x" type="button" id="auX" aria-label="إغلاق">×</button>
+<div class="au">
+  <div class="au-art">
+    <svg class="buddy" id="buddy" viewBox="0 0 200 200" aria-hidden="true"><g class="orb" fill="none" stroke="#fff" stroke-width="2.5" opacity=".7"><ellipse cx="100" cy="100" rx="95" ry="36"/><ellipse cx="100" cy="100" rx="95" ry="36" transform="rotate(60 100 100)"/><ellipse cx="100" cy="100" rx="95" ry="36" transform="rotate(120 100 100)"/><circle cx="195" cy="100" r="8" fill="#fff"/><circle cx="52" cy="18" r="6" fill="#fff"/></g><circle cx="100" cy="100" r="48" fill="#fffdf8"/><g fill="#17191c"><ellipse class="eye" cx="83" cy="92" rx="6" ry="9"/><ellipse class="eye" cx="117" cy="92" rx="6" ry="9"/></g><path d="M82 115q18 17 36 0" fill="none" stroke="#17191c" stroke-width="5" stroke-linecap="round"/></svg>
+    <p class="say" id="say" aria-live="polite"></p>
+    <div class="chips" aria-hidden="true"><i style="top:8%;left:10%">H₂O</i><i style="top:16%;right:9%;animation-delay:-1s">E=mc²</i><i style="bottom:10%;right:14%;animation-delay:-2s">Na⁺</i><i style="bottom:18%;left:9%;animation-delay:-.5s">π</i></div>
+  </div>
+  <div class="au-body"><div class="dots" id="dots"></div><div id="view"></div><p class="err" id="auErr" role="alert"></p></div>
+</div></dialog>
+<dialog id="acc" aria-label="حسابي"><div class="in"><button class="x" type="button" id="accX" aria-label="إغلاق">×</button><div id="accBody"></div></div></dialog>
+
+<!-- إعدادات Firebase: استبدل القيم من لوحة Firebase (راجع ملف الدليل) -->
+<script>
+window.MDK_FIREBASE={
+  apiKey:'PUT_API_KEY',
+  authDomain:'PUT_PROJECT.firebaseapp.com',
+  projectId:'PUT_PROJECT_ID',
+  appId:'PUT_APP_ID'
+};
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -795,7 +863,7 @@ function showTicket(t){
   const q=$('#ticketQr');q.innerHTML='';
  const ticketUrl = `https://madarek-check-in.pages.dev/?ticket=${encodeURIComponent(t.ticketId)}`;
 
-new QRCode(q,{
+curTicket=t;curQR=new QRCode(q,{
   text:ticketUrl,
   width:112,
   height:112,
@@ -806,18 +874,46 @@ new QRCode(q,{
   const d=$('#ticketModal');d.classList.remove('done');d.scrollTop=0;openD(d);
 }
 $('#confirmRegistration').onclick=()=>{const d=$('#ticketModal');d.classList.add('done');d.scrollTop=0};
+/* ===== تنزيل التذكرة: ترسم مباشرة على Canvas، والـ QR يرسم من بياناته نفسها فلا يختفي ===== */
+let curTicket=null,curQR=null;
+function ticketCanvas(){
+  const m=curQR&&curQR._oQRCode;if(!m)throw new Error('QR غير جاهز');
+  const W=900,H=1400,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F="'IBM Plex Sans Arabic',Tahoma,sans-serif",BL='#174de8',INK='#17191c',MU='#65676a';
+  const box=(a,b,w,h,r,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fill()};
+  const text=(t,a,b,size,col,o={})=>{x.save();x.direction=o.ltr?'ltr':'rtl';x.textAlign=o.align||'right';x.fillStyle=col;let s=size;const set=()=>x.font=(o.w||700)+' '+s+'px '+F;set();while(o.max&&x.measureText(t).width>o.max&&s>14){s-=2;set()}x.fillText(t,a,b);x.restore()};
+  const t=curTicket;
+  box(0,0,W,H,0,'#f3f0e8');box(0,0,W,12,0,BL);
+  box(792,50,64,64,0,BL);text('م',824,96,40,'#fff',{align:'center'});
+  text('مدارِّك',772,80,36,INK);text('معرفة تتجاوز المألوف',772,112,18,MU,{w:400});
+  text('ENTRY PASS',44,78,22,INK,{ltr:1,align:'left'});text('2026 · JEDDAH',44,108,18,MU,{ltr:1,align:'left',w:400});
+  box(44,144,812,3,0,BL);
+  text('أنت الآن جزء من مدارك.',856,230,50,INK,{max:610});text('تم اعتماد تسجيلك، ومقعدك بانتظارك.',856,280,24,MU,{w:400});
+  x.save();x.translate(150,232);x.strokeStyle=INK;x.lineWidth=2.5;[32,-32,90].forEach(a=>{x.beginPath();x.ellipse(0,0,100,36,a*Math.PI/180,0,6.2832);x.stroke()});x.fillStyle=BL;x.beginPath();x.arc(0,0,12,0,6.2832);x.fill();x.restore();
+  box(44,330,812,2,0,'#d7d3ca');
+  const row=(label,val,a,b,size,col)=>{text(label,a,b,20,'#777873',{w:400});text(val,a,b+44,size,col||INK,{max:380})};
+  row('اللقاء',t.eventName||'الكيمياء',856,380,40,BL);row('اسم صاحب التذكرة',t.fullName||'—',430,380,30);
+  row('الصف والفصل',(t.grade||'')+' · الفصل '+(t.classSection||''),856,500,28);row('حالة التسجيل','تذكرة معتمدة',430,500,28,'#285d35');
+  box(470,630,386,500,14,BL);text('مقعدك',663,760,30,'#fff',{align:'center',w:500});text(String(t.seat||'—'),663,940,130,'#fff',{align:'center',ltr:1,max:340});
+  box(44,630,406,500,14,'#fff');
+  const n=m.getModuleCount(),cell=Math.floor(360/n),side=cell*n,ox=247-Math.floor(side/2),oy=842-Math.floor(side/2);
+  x.fillStyle=INK;for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(m.isDark(r,k))x.fillRect(ox+k*cell,oy+r*cell,cell,cell);
+  text(t.ticketCode||'—',247,1096,28,INK,{align:'center',ltr:1});
+  box(0,1180,W,220,0,'#e9e5da');text('أنت من صُنّاع تجربة مدارك.',450,1275,32,INK,{align:'center'});
+  text('MADAREK · KNOWLEDGE BEYOND THE ORDINARY',450,1325,18,'#777873',{align:'center',ltr:1,w:400});
+  return c;
+}
+function toFile(c){const b=atob(c.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],'Madarek-Ticket.png',{type:'image/png'})}
 $('#downloadTicket').onclick=async function(){
-  const b=this;b.disabled=true;b.textContent='جارٍ تجهيز الصورة...';let fr;
   try{
-    await document.fonts.ready;
-    fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-9999px;top:0;width:940px;height:900px;border:0';document.body.appendChild(fr);
-    const d=fr.contentDocument;d.open();
-    d.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+[...document.querySelectorAll('link[rel=stylesheet],style')].map(n=>n.outerHTML).join('')+'</head><body style="margin:0;padding:20px;width:940px;background:#f3f0e8;overflow:visible">'+$('#ticketCard').outerHTML+'</body></html>');d.close();
-    await new Promise(r=>setTimeout(r,700));if(d.fonts)await d.fonts.ready;
-    const c=await html2canvas(d.querySelector('#ticketCard'),{scale:2,backgroundColor:'#f3f0e8',useCORS:true});
-    const a=document.createElement('a');a.download='Madarek-Ticket.png';a.href=c.toDataURL('image/png');a.click();
-  }catch(e){alert('تعذر تحميل التذكرة. يمكنك أخذ لقطة شاشة لها.')}
-  finally{fr&&fr.remove();b.disabled=false;b.textContent='تحميل التذكرة'}
+    const c=ticketCanvas(),file=toFile(c);
+    let img=$('#ticketImg');if(!img){img=document.createElement('div');img.id='ticketImg';$('#step2 .acts').after(img)}
+    img.innerHTML='<p>إذا ما انحفظت الصورة، اضغط عليها مطولًا واختر «حفظ الصورة».</p><img alt="تذكرتك">';img.querySelector('img').src=c.toDataURL('image/png');
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}
+    }
+    const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  }catch(e){console.error(e);alert('تعذر تحميل التذكرة. يمكنك أخذ لقطة شاشة لها.')}
 };
 
 /* إرسال التسجيل */
@@ -990,6 +1086,205 @@ show();
 const fab=document.getElementById('qfab'),pop=document.getElementById('qpop'),tg=o=>{pop.hidden=!o;fab.setAttribute('aria-expanded',o);fab.firstElementChild.textContent=o?'×':'؟'};
 fab.onclick=()=>tg(pop.hidden);box.addEventListener('click',e=>{if(e.target.closest('a[href="#join"]'))tg(false)});
 document.getElementById('labx').addEventListener('pointermove',e=>{const t=e.target.closest('.rc,.tb,.fc,.btn');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--x',(e.clientX-r.left)+'px');t.style.setProperty('--y',(e.clientY-r.top)+'px')},{passive:true})})();
+</script>
+<script>
+/* ===== حسابات الطلاب (Firebase Authentication + Firestore) ===== */
+(()=>{
+const CFG=window.MDK_FIREBASE||{},READY=!!CFG.apiKey&&!CFG.apiKey.startsWith('PUT_');
+const DOMAINS=['gmail.com','googlemail.com','outlook.com','outlook.sa','hotmail.com','live.com','msn.com','yahoo.com','ymail.com','icloud.com','me.com','mac.com','proton.me','protonmail.com'];
+const GRADES=['الأول الثانوي','الثاني الثانوي','الثالث الثانوي'];
+const EMOJI=['⚛️','🧪','🔬','🚀','🧠','🌙','⚡','🦉','🎮','⚽','🎨','🌿'];
+const COLORS=['#174de8','#17191c','#0f8a6b','#8b3fd1','#d9480f','#c2255c'];
+const AR=/^[ء-غف-ْ ]+$/;
+const cleanName=v=>v.replace(/[^ء-غف-ْ ]/g,'').replace(/ {2,}/g,' ');
+const digits=v=>v.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/\D/g,'');
+const nameOk=n=>AR.test(n)&&n.trim().split(/\s+/).length>=2&&n.trim().length>=5;
+const mailOk=e=>/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(e)&&DOMAINS.includes(e.split('@')[1]);
+const store={get(){try{return JSON.parse(localStorage.getItem('mdk_pending'))||{}}catch(e){return{}}},set(v){try{localStorage.setItem('mdk_pending',JSON.stringify(v))}catch(e){}},clear(){try{localStorage.removeItem('mdk_pending')}catch(e){}}};
+
+let A,F,auth,db,user=null,profile=null,busy=false,poll=0,current='';
+const dlg=$('#auth'),acc=$('#acc'),view=$('#view'),err=$('#auErr'),buddy=$('#buddy');
+
+/* خانات الاسم: عربي فقط */
+function arabicOnly(i){
+  const note=document.createElement('span');note.className='hint';note.textContent='اكتب الاسم بالعربية فقط';note.hidden=true;i.after(note);let t;
+  i.addEventListener('input',e=>{if(e.isComposing)return;const v=cleanName(i.value);if(v!==i.value){i.value=v;note.hidden=false;clearTimeout(t);t=setTimeout(()=>note.hidden=true,2000)}});
+  i.addEventListener('compositionend',()=>i.value=cleanName(i.value));
+  i.addEventListener('change',()=>i.value=cleanName(i.value).trim());
+}
+$$('#madarekForm [name=fullName],#suggestionForm [name=fullName]').forEach(arabicOnly);
+
+/* زر الحساب في الزاوية */
+const me=document.createElement('button');me.type='button';me.className='me';me.id='meBtn';$('.nr').appendChild(me);
+const paint=(el,p)=>{el.style.backgroundColor=p.color||COLORS[0];el.style.backgroundImage=p.photo?`url("${p.photo}")`:'';el.textContent=p.photo?'':(p.emoji||(p.fullName||'م').trim()[0])};
+function drawMe(){
+  if(profile){me.className='me in';me.innerHTML='<i class="av"></i><span></span>';paint(me.firstChild,profile);me.lastChild.textContent=profile.fullName.split(' ')[0];me.setAttribute('aria-label','حسابي')}
+  else{me.className='me';me.innerHTML='<span>دخول</span>';me.removeAttribute('aria-label')}
+}
+me.onclick=()=>{setMenu(false);if(profile)openAccount();else open_(user?current||'verify':'login')};
+
+/* بطاقة التسجيل السريع */
+const form=$('#madarekForm'),hint=document.createElement('button'),quick=document.createElement('div');
+hint.type='button';hint.id='joinHint';hint.textContent='⚡ سوّ حساب مرة وحدة وسجّل بعدها بضغطة';hint.onclick=()=>open_(user?current||'verify':'signup');
+quick.className='quick';quick.hidden=true;form.before(hint,quick);
+const eventNow=()=>$('#courseTitle').textContent.replace(/\s+/g,' ').trim();
+function drawQuick(){
+  hint.hidden=!!profile;form.hidden=!!profile;quick.hidden=!profile;if(!profile)return;
+  const has=profile.ticket&&profile.ticketFor===eventNow(),closed=$('#submitBtn').textContent.includes('غير متاح');
+  quick.innerHTML=`<i class="av"></i><h4></h4><p></p><button class="btn b-blue" type="button" id="qReg">${has?'عرض تذكرتي':closed?'التسجيل غير متاح حاليًا':'سجّلني بضغطة'}</button><p class="st" role="status"></p>`;
+  paint(quick.querySelector('.av'),profile);quick.querySelector('h4').textContent=profile.fullName;quick.querySelector('p').textContent=profile.grade+' · الفصل '+profile.classSection;
+  const b=quick.querySelector('#qReg'),st=quick.querySelector('.st');b.disabled=closed&&!has;
+  b.onclick=async()=>{
+    if(has)return openTicket();
+    b.disabled=true;b.textContent='جارٍ التسجيل...';
+    try{
+      const r=await api('registerStudent',{fullName:profile.fullName,grade:profile.grade,classSection:profile.classSection,schoolConfirmation:true});
+      if(!r.ok||!r.ticket)throw new Error(r.message||'تعذر إكمال التسجيل.');
+      showTicket(r.ticket);confetti();
+      try{await save({ticket:JSON.parse(JSON.stringify(r.ticket)),ticketFor:eventNow()})}catch(e){console.error(e)}
+      api('getSiteData').then(u=>seats(u.registration)).catch(console.error);drawQuick();
+    }catch(x){st.textContent=errMsg(x,'حدث خطأ أثناء التسجيل. حاول مرة أخرى.');b.disabled=false;b.textContent='سجّلني بضغطة'}
+  };
+}
+function openTicket(){acc.close();showTicket(profile.ticket);$('#ticketModal').classList.add('done')}
+new MutationObserver(()=>{if(profile)drawQuick()}).observe($('#courseTitle'),{childList:true,subtree:true});
+new MutationObserver(()=>{if(profile)drawQuick()}).observe($('#submitBtn'),{childList:true,attributes:true,attributeFilter:['disabled']});
+
+/* الشخصية والمؤثرات */
+const say=t=>{const s=$('#say');s.textContent=t;s.classList.remove('pp');void s.offsetWidth;s.classList.add('pp')};
+function fail(m){err.className='err';err.textContent=m;const v=$('.au-body');v.classList.remove('shake');void v.offsetWidth;v.classList.add('shake');navigator.vibrate&&navigator.vibrate([30,40,30]);say('أوه! خلنا نجرّب مرة ثانية')}
+const good=m=>{err.className='err ok';err.textContent=m};
+function confetti(){if(still)return;const host=$$('dialog[open]').pop()||document.body;for(let i=0;i<70;i++){const e=document.createElement('i');e.className='cf';e.style.left=Math.random()*100+'vw';e.style.background=COLORS[i%6];host.appendChild(e);e.animate([{transform:'translateY(0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*200}px,105vh) rotate(${Math.random()*900}deg)`}],{duration:1500+Math.random()*1500,delay:Math.random()*300,easing:'cubic-bezier(.3,.5,.6,1)',fill:'forwards'}).onfinish=()=>e.remove()}}
+dlg.addEventListener('pointermove',e=>{if(still)return;const r=buddy.getBoundingClientRect(),dx=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/300)),dy=Math.max(-1,Math.min(1,(e.clientY-r.top-r.height/2)/300));buddy.querySelectorAll('.eye').forEach(q=>q.style.transform=`translate(${dx*7}px,${dy*7}px)`)});
+dlg.addEventListener('focusin',e=>{const t=e.target;buddy.classList.toggle('shy',t.type==='password');const m={fullName:'وش اسمك؟ اكتبه بالعربي',email:'اكتب إيميلك وبنتأكد إنه لك',password:'ما أشوف شي، اكتب براحتك 🙈',classSection:'رقم الشعبة بالأرقام'}[t.name];if(m)say(m)});
+dlg.addEventListener('close',()=>{clearInterval(poll);document.body.classList.remove('lock')});
+$('#auX').onclick=()=>dlg.close();$('#accX').onclick=()=>acc.close();
+
+/* الشاشات */
+const fName=v=>`<label>الاسم الكامل (بالعربية)<input name="fullName" maxlength="60" autocomplete="name" lang="ar" required value="${esc(v||'')}"></label>`;
+const fClass=p=>`<div class="two"><label>الصف<select name="grade" required><option value="">اختر الصف</option>${GRADES.map(g=>`<option${p.grade===g?' selected':''}>${g}</option>`).join('')}</select></label><label>الشعبة<input name="classSection" class="ltr" inputmode="numeric" maxlength="3" required value="${esc(p.classSection||'')}"></label></div>`;
+const fSchool='<label class="chk"><input type="checkbox" name="school" required>أؤكد أنني طالب في ثانوية أم القرى بجدة.</label>';
+const fMail=v=>`<label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" placeholder="name@gmail.com" required value="${esc(v||'')}"></label>`;
+const fPass=(l,ac)=>`<label class="pw">${l}<input name="password" type="password" autocomplete="${ac}" minlength="8" required><button type="button" data-eye>إظهار</button></label>`;
+const social='<div class="soc"><button class="btn" type="button" data-with="google"><b>G</b>المتابعة بقوقل</button><button class="btn" type="button" data-with="microsoft"><b>⊞</b>المتابعة بمايكروسوفت</button></div><div class="or">أو بالإيميل</div>';
+const VIEWS={
+ login:{step:0,say:'هلا والله! نوّرت مدارك',html:()=>`<h3>أهلًا برجعتك 👋</h3><p class="sub">ادخل وكل بياناتك محفوظة.</p>${social}<form>${fMail()}${fPass('كلمة المرور','current-password')}<button class="btn b-blue">دخول</button></form><div class="swt"><button class="link" type="button" data-go="signup">حساب جديد</button><button class="link" type="button" data-go="forgot">نسيت كلمة المرور</button></div>`,
+  submit:async d=>{await A.signInWithEmailAndPassword(auth,d.email,d.password);await route()}},
+ signup:{step:1,say:'يلا نسوي لك حساب',html:()=>{const p=store.get();return`<h3>حساب جديد ✨</h3><p class="sub">تعبّي بياناتك مرة وحدة بس.</p>${social}<form>${fName(p.fullName)}${fMail(p.email)}${fClass(p)}${fSchool}<button class="btn b-blue">أرسل رابط التحقق</button></form><div class="swt"><button class="link" type="button" data-go="login">عندي حساب</button></div>`},
+  submit:async d=>{
+   checkInfo(d);if(!mailOk(d.email))throw{m:'استخدم إيميل Gmail أو Outlook أو Hotmail أو Yahoo أو iCloud.'};
+   store.set({fullName:d.fullName,email:d.email,grade:d.grade,classSection:d.classSection});
+   const tmp=[...crypto.getRandomValues(new Uint32Array(6))].map(n=>n.toString(36)).join('')+'Aa1!';
+   const c=await A.createUserWithEmailAndPassword(auth,d.email,tmp);user=c.user;await sendCheck();show('verify')}},
+ forgot:{step:0,say:'ولا يهمك، نرجّعها لك',html:()=>`<h3>استعادة كلمة المرور</h3><p class="sub">نرسل لك رابطًا على إيميلك.</p><form>${fMail(user&&user.email)}<button class="btn b-blue">أرسل الرابط</button></form><div class="swt"><button class="link" type="button" data-go="login">رجوع للدخول</button></div>`,
+  submit:async d=>{await A.sendPasswordResetEmail(auth,d.email);good('إذا كان الإيميل مسجلًا فبيوصلك الرابط. شيّك البريد غير المرغوب.')}},
+ verify:{step:2,say:'أرسلت لك رسالة 📬',html:()=>`<div class="mail">📩</div><h3>أكّد إيميلك</h3><p class="sub">افتح الرسالة المرسلة إلى <b dir="ltr">${esc(user.email)}</b> واضغط الرابط، ثم ارجع هنا. شيّك البريد غير المرغوب (Spam).</p><form><button class="btn b-blue">أكّدت إيميلي</button></form><div class="swt"><button class="link" type="button" data-act="resend">إعادة الإرسال</button><button class="link" type="button" data-act="out">تغيير الإيميل</button></div>`,
+  enter:()=>{poll=setInterval(()=>checkVerified(true),4000)},submit:async()=>{if(!await checkVerified())throw{m:'لسه ما تأكد الإيميل. اضغط الرابط اللي وصلك.'}}},
+ password:{step:3,say:'تأكد إيميلك! باقي كلمة المرور',html:()=>`<h3>سوّ كلمة المرور 🔐</h3><p class="sub">٨ خانات على الأقل، فيها حروف إنجليزية وأرقام.</p><form>${fPass('كلمة المرور','new-password')}<div class="meter"><i id="mtr"></i></div><label>أعد كتابتها<input name="again" type="password" autocomplete="new-password" required></label><button class="btn b-blue">حفظ ومتابعة</button></form>`,
+  submit:async d=>{
+   if(d.password.length<8||!/[A-Za-z]/.test(d.password)||!/\d/.test(d.password))throw{m:'كلمة المرور لازم ٨ خانات على الأقل، فيها حروف وأرقام.'};
+   if(d.password!==d.again)throw{m:'كلمتا المرور غير متطابقتين.'};
+   await A.updatePassword(user,d.password);
+   const p=store.get();if(p.email===user.email.toLowerCase()&&nameOk(p.fullName||'')){await create(p);done()}else show('profile')}},
+ profile:{step:3,say:'آخر خطوة!',html:()=>{const p=store.get(),n=p.fullName||(user.displayName&&AR.test(user.displayName)?user.displayName:'');return`<h3>عرّفنا عليك</h3><p class="sub" dir="ltr">${esc(user.email)}</p><form>${fName(n)}${fClass(p)}${fSchool}<button class="btn b-blue">إنشاء الحساب</button></form><div class="swt"><button class="link" type="button" data-act="out">خروج</button></div>`},
+  submit:async d=>{checkInfo(d);await create(d);done()}},
+ done:{step:4,say:'يا سلام! صرت من أهل مدارك 🎉',html:()=>`<h3>حسابك جاهز 🎉</h3><p class="sub">من اليوم تسجّل في اللقاءات بضغطة.</p><button class="btn b-blue" type="button" data-act="join">سجّلني في اللقاء</button><button class="btn b-line" type="button" data-act="edit">اختر صورتك</button>`},
+ off:{step:0,say:'قريبًا!',html:()=>'<h3>الحسابات قريبًا</h3><p class="sub">لم يتم ربط خدمة الحسابات بعد. تقدر تسجّل في اللقاء من نموذج التسجيل.</p>'}
+};
+function checkInfo(d){if(!nameOk(d.fullName))throw{m:'اكتب اسمك بالعربية، الاسم الأول واسم العائلة على الأقل.'};if(!GRADES.includes(d.grade))throw{m:'اختر الصف.'};if(!d.classSection)throw{m:'اكتب رقم الشعبة بالأرقام.'};if(!d.school)throw{m:'لازم تأكد أنك طالب في المدرسة.'}}
+function show(name){
+  clearInterval(poll);current=name;const v=VIEWS[name];err.textContent='';buddy.classList.remove('shy','joy');
+  view.innerHTML=`<div class="view">${v.html()}</div>`;say(v.say);
+  $('#dots').innerHTML=v.step?[1,2,3,4].map(i=>`<i class="${i<=v.step?'on':''}"></i>`).join(''):'';
+  view.querySelectorAll('[name=fullName]').forEach(arabicOnly);
+  view.querySelectorAll('[name=classSection]').forEach(i=>i.oninput=()=>i.value=digits(i.value));
+  const f=view.querySelector('form');
+  if(f)f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));if(d.email)d.email=d.email.trim().toLowerCase();if(d.fullName)d.fullName=cleanName(d.fullName).trim();if(d.classSection)d.classSection=digits(d.classSection);act(f.querySelector('.btn'),()=>v.submit(d))};
+  const pw=view.querySelector('[name=password]'),m=view.querySelector('#mtr');
+  if(m)pw.oninput=()=>{const x=pw.value,s=(x.length>=8)+/[A-Za-z]/.test(x)+/\d/.test(x)+(x.length>=12||/[^A-Za-z0-9]/.test(x));m.style.width=s*25+'%';m.style.background=s<2?'#e5484d':s<4?'#f0a020':'#22a35a';say(s<4?'قوّها أكثر 💪':'كلمة مرور وحش!')};
+  view.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+  view.querySelectorAll('[data-with]').forEach(b=>b.onclick=()=>act(b,()=>withProvider(b.dataset.with)));
+  view.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=b.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'إخفاء':'إظهار'});
+  view.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>({
+    resend:()=>act(b,async()=>{await sendCheck();good('أرسلنا الرسالة مرة ثانية.')}),
+    out:()=>act(b,async()=>{await A.signOut(auth);user=profile=null;show('signup')}),
+    join:()=>{dlg.close();$('#join').scrollIntoView()},
+    edit:()=>{dlg.close();openAccount()}
+  })[b.dataset.act]());
+  if(v.enter)v.enter();
+}
+async function act(btn,fn){
+  if(busy)return;busy=true;if(btn)btn.disabled=true;err.textContent='';
+  try{if(!auth)await boot();await fn()}catch(x){console.error(x);fail(x.m||explain(x))}
+  finally{busy=false;if(btn)btn.disabled=false}
+}
+const explain=x=>({'auth/email-already-in-use':'هذا الإيميل عنده حساب. ادخل أو استخدم «نسيت كلمة المرور».','auth/invalid-credential':'الإيميل أو كلمة المرور غير صحيحة.','auth/wrong-password':'كلمة المرور غير صحيحة.','auth/user-not-found':'الإيميل أو كلمة المرور غير صحيحة.','auth/invalid-email':'صيغة الإيميل غير صحيحة.','auth/too-many-requests':'محاولات كثيرة. انتظر شوي وجرّب.','auth/popup-blocked':'المتصفح منع النافذة. اسمح بالنوافذ المنبثقة وجرّب.','auth/popup-closed-by-user':'انقفلت نافذة الدخول قبل ما تكمل.','auth/account-exists-with-different-credential':'هذا الإيميل مسجل بطريقة دخول ثانية. استخدمها.','auth/network-request-failed':'تأكد من اتصال الإنترنت.','auth/unauthorized-domain':'نطاق الموقع غير مضاف في إعدادات Firebase.','auth/operation-not-allowed':'طريقة الدخول هذه غير مفعلة في Firebase.','auth/operation-not-supported-in-this-environment':'افتح الموقع في Safari أو Chrome.','auth/requires-recent-login':'للأمان: استخدم «نسيت كلمة المرور» لتعيينها.','permission-denied':'تعذر حفظ البيانات. تأكد من صحتها ومن تأكيد الإيميل.'})[x&&x.code]||'صار خطأ. حاول مرة أخرى.';
+function open_(name){if(!READY)name='off';if(!dlg.open)openD(dlg);show(name)}
+async function sendCheck(){auth.languageCode='ar';await A.sendEmailVerification(user)}
+async function checkVerified(quiet){
+  if(!user)return false;
+  try{await user.reload();user=auth.currentUser;if(!user.emailVerified)return false;await user.getIdToken(true);clearInterval(poll);if(current==='verify'){confetti();show('password')}return true}catch(e){if(!quiet)throw e;return false}
+}
+async function withProvider(kind){
+  let p;
+  if(kind==='google'){p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'})}
+  else{p=new A.OAuthProvider('microsoft.com');p.setCustomParameters({prompt:'select_account',tenant:'consumers'})}
+  const r=await A.signInWithPopup(auth,p);user=r.user;
+  if(!mailOk((user.email||'').toLowerCase())){await A.signOut(auth);user=null;throw{m:'استخدم حسابًا ببريد معروف مثل Gmail أو Outlook أو Hotmail أو Yahoo.'}}
+  await route();
+}
+const trusted=u=>u.emailVerified||u.providerData.some(p=>p.providerId==='google.com'||p.providerId==='microsoft.com');
+const ref=()=>F.doc(db,'users',user.uid);
+async function load(){const s=await F.getDoc(ref());profile=s.exists()?s.data():null;drawMe();drawQuick()}
+async function route(){
+  user=auth.currentUser;if(!user)return;
+  if(!trusted(user)){if(dlg.open)show('verify');else current='verify';return}
+  await load();
+  if(profile){store.clear();if(dlg.open){buddy.classList.add('joy');say('هلا '+profile.fullName.split(' ')[0]+'! 🎉');confetti();view.innerHTML='<div class="view"><h3>تم الدخول ✅</h3></div>';$('#dots').innerHTML='';setTimeout(()=>dlg.close(),1600)}return}
+  const next=user.providerData.some(p=>p.providerId!=='password')?'profile':'password';current=next;if(dlg.open)show(next);
+}
+async function create(d){
+  const p={fullName:d.fullName,grade:d.grade,classSection:d.classSection,email:user.email,schoolConfirmation:true,emoji:EMOJI[0],color:COLORS[0],photo:''};
+  await user.getIdToken(true);await F.setDoc(ref(),p);profile=p;store.clear();drawMe();drawQuick();
+}
+async function save(patch){await F.setDoc(ref(),patch,{merge:true});Object.assign(profile,patch);drawMe();drawQuick()}
+function done(){show('done');buddy.classList.add('joy');confetti()}
+
+/* صفحة حسابي */
+function openAccount(){
+  const d={emoji:profile.emoji,color:profile.color,photo:profile.photo},hasPw=user.providerData.some(p=>p.providerId==='password'),box=$('#accBody');
+  box.innerHTML=`<div class="view"><i class="av bigav"></i><h3 style="text-align:center">حسابي</h3><p dir="ltr" style="text-align:center">${esc(profile.email)}</p>
+  <label>صورتك<input type="file" accept="image/*" id="pic"></label><div class="pics" id="emo">${EMOJI.map(e=>`<button type="button" data-v="${e}">${e}</button>`).join('')}</div>
+  <label>لونك</label><div class="pics" id="col">${COLORS.map((c,i)=>`<button type="button" data-v="${c}" style="background:${c}" aria-label="لون ${i+1}"></button>`).join('')}</div>
+  <form id="accForm">${fName(profile.fullName)}${fClass(profile)}<button class="btn b-blue">حفظ التغييرات</button></form>
+  ${hasPw?`<details><summary>تغيير كلمة المرور</summary><form id="pwForm"><label>الحالية<input name="old" type="password" autocomplete="current-password" required></label>${fPass('الجديدة','new-password')}<button class="btn b-line">تغيير</button></form></details>`:''}
+  ${profile.ticket?'<button class="btn b-line" type="button" id="myT">🎟 تذكرتي</button>':''}<button class="btn b-line" type="button" id="out">تسجيل الخروج</button><p class="err" id="accErr" role="status"></p></div>`;
+  const q=s=>box.querySelector(s),msg=(m,ok)=>{const e=q('#accErr');e.className=ok?'err ok':'err';e.textContent=m;e.scrollIntoView({block:'nearest'})};
+  const prev=()=>{paint(q('.bigav'),{...profile,...d});box.querySelectorAll('#emo button').forEach(b=>b.classList.toggle('on',!d.photo&&b.dataset.v===d.emoji));box.querySelectorAll('#col button').forEach(b=>b.classList.toggle('on',b.dataset.v===d.color))};
+  box.querySelectorAll('#emo button').forEach(b=>b.onclick=()=>{d.emoji=b.dataset.v;d.photo='';prev()});
+  box.querySelectorAll('#col button').forEach(b=>b.onclick=()=>{d.color=b.dataset.v;prev()});
+  q('#pic').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=192;const s=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,192,192);d.photo=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(u);prev();msg('اضغط «حفظ التغييرات» لتثبيت الصورة.',1)};im.onerror=()=>msg('تعذر قراءة الصورة. جرّب صورة JPG أو PNG.');im.src=u};
+  arabicOnly(q('#accForm [name=fullName]'));q('#accForm [name=classSection]').oninput=e=>e.target.value=digits(e.target.value);
+  q('#accForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));v.fullName=cleanName(v.fullName).trim();v.classSection=digits(v.classSection);try{checkInfo({...v,school:1});await save({...v,...d});msg('تم الحفظ ✅',1);confetti()}catch(x){console.error(x);msg(x.m||explain(x))}};
+  if(hasPw){q('#pwForm [data-eye]').onclick=e=>{const i=e.target.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';e.target.textContent=s?'إخفاء':'إظهار'};
+    q('#pwForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!/[A-Za-z]/.test(v.password)||!/\d/.test(v.password)||v.password.length<8)return msg('٨ خانات على الأقل، فيها حروف وأرقام.');try{await A.reauthenticateWithCredential(user,A.EmailAuthProvider.credential(user.email,v.old));await A.updatePassword(user,v.password);e.target.reset();msg('تغيرت كلمة المرور ✅',1)}catch(x){msg(explain(x))}}}
+  if(q('#myT'))q('#myT').onclick=openTicket;
+  q('#out').onclick=async()=>{await A.signOut(auth);store.clear();user=profile=null;current='';acc.close();drawMe();drawQuick()};
+  prev();if(!acc.open)openD(acc);
+}
+
+let booting;
+function boot(){
+  return booting||(booting=(async()=>{
+    const base='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+    const[app,a,f]=await Promise.all(['app','auth','firestore'].map(n=>import(base+n+'.js')));
+    const i=app.initializeApp(CFG);A=a;F=f;auth=a.getAuth(i);db=f.getFirestore(i);
+    await new Promise(res=>{let first=true;a.onAuthStateChanged(auth,async u=>{user=u;if(first){first=false;try{if(u)await route()}catch(e){console.error(e)}res()}else if(!u){profile=null;drawMe();drawQuick()}})});
+  })().catch(e=>{booting=null;throw e}));
+}
+drawMe();drawQuick();
+if(READY)boot().catch(console.error);
+})();
 </script>
 </body>
 </html>
