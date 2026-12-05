@@ -512,12 +512,46 @@ input[type=email],input[type=password],.ltr{direction:ltr;text-align:right}
 .pics button:hover{transform:scale(1.15)}.pics button.on{border-color:var(--blue);box-shadow:0 0 0 4px rgba(23,77,232,.2)}
 .bigav{width:110px;height:110px;font-size:3.2rem;margin:0 auto 8px;box-shadow:0 0 0 6px var(--white),0 0 0 8px var(--blue)}
 #acc .btn{width:100%;margin-top:14px}#acc details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}#acc summary{cursor:pointer;font-weight:600}
-.quick{text-align:center}.quick .av{width:84px;height:84px;font-size:2.4rem;margin:10px auto;animation:fl 2.5s ease-in-out infinite alternate}
-.quick .btn{margin-top:12px}
-#joinHint{width:100%;margin-bottom:8px;padding:14px;border-radius:18px;border:1.5px dashed var(--blue);background:rgba(23,77,232,.06);color:var(--blue);font:600 1rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;cursor:pointer}
 @media(max-width:800px){.au{grid-template-columns:1fr;min-height:0}.au-art{padding:62px 16px 16px;gap:6px}.buddy{width:112px;height:112px}.chips{display:none}.au-body{padding:22px 18px 28px}#auth .x{background:#fff}.soc{grid-template-columns:1fr}.logo{font-size:1.05rem;padding-inline-start:6px}}
 .p2 .hint{color:#fff}.hint[hidden]{display:none}
 .au-art>.chips{position:absolute;inset:0;pointer-events:none}
+/* ===== قسم التفاعلات ===== */
+.lbx #flask{width:220px;height:341px;overflow:visible;filter:drop-shadow(0 0 26px rgba(23,77,232,.4))}
+#gas{transition:opacity 1.2s,fill 1.2s}
+.lbx #tlp{position:static;min-height:1.7em;text-align:center;font:600 .98rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;color:var(--sky);position:relative;bottom:auto;z-index:4}
+.chl{position:relative;z-index:5;width:100%;text-align:center;background:var(--blue);color:#fff;border-radius:16px;padding:9px 12px;font-weight:600}
+.chl[hidden],.tip[hidden]{display:none}
+.res b{font-size:clamp(1.05rem,4.4vw,1.35rem)}.res h4{font-size:1.25rem;line-height:1.55;margin:2px 0}
+.res .wait{color:var(--muted)}
+.rh{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.kd{font-size:.78rem;font-weight:600;line-height:1.7;padding:2px 11px;border-radius:999px;background:#e0eadf;color:#285d35}
+.kd.phys{background:#e3eafd;color:#174de8}.kd.none{background:#ecebe7;color:#4a4d52}.kd.tp{background:var(--paper);color:var(--ink)}.kd.exo{background:#fdebd8;color:#8a4300}.kd.endo{background:#dcf0fb;color:#075985}.kd.new{background:var(--blue);color:#fff}
+.res dl{margin:10px 0 0;display:grid;gap:8px}.res dl div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding-top:8px}
+.res dt{color:var(--muted);font-size:.84rem}.res dd{margin:0;font-weight:500;line-height:1.75}
+.pbar{height:6px;border-radius:9px;background:rgba(243,240,232,.14);overflow:hidden;margin-top:10px}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue2),var(--sky));transition:width .8s var(--ease)}
+@media(max-width:800px){
+.lbx .lbt{padding-inline:12px;gap:6px}.lbx .lbt .tb{flex:1 1 auto;padding-inline:10px;min-width:0}
+#rxr .tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#rxr .rc{padding:7px 3px;min-height:56px;justify-content:center}#rxr .rc small{font-size:.64rem;line-height:1.45}
+.pbar{order:1}
+.lbx .stg{min-height:0;padding:14px;gap:8px;scroll-margin-top:6px}
+.lbx #flask{width:152px;height:236px;margin-top:6px}
+.lbx #go{width:100%;min-height:52px;font-size:1.12rem}
+.res dl div{grid-template-columns:66px minmax(0,1fr);gap:8px}
+}
+
+/* ===== زر الحساب والتسجيل ===== */
+.me{min-height:46px}.me:not(.in) span{display:block;text-align:center;line-height:1.25;white-space:nowrap}
+.me span b{display:block;font-size:.86rem}.me span small{display:block;font-size:.66rem;font-weight:500;opacity:.88}
+.soc img{width:20px;height:20px}
+#meStrip{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 14px;border-radius:18px;background:rgba(23,77,232,.07);border:1px solid rgba(23,77,232,.25)}
+#meStrip[hidden],#fast[hidden]{display:none}#meStrip p{flex:1;min-width:150px;font-weight:600;font-size:.94rem;line-height:1.6}#meStrip .link{color:var(--blue)}
+#fast{margin-top:18px;padding:20px 16px;border-radius:24px;background:var(--blue);color:#fff;text-align:center;animation:pop2 .5s .25s var(--ease) both}
+#fast h4{font-size:1.22rem;line-height:1.6}#step2 #fast p{color:#fff;opacity:.88;font-size:.95rem;margin:4px 0 14px}
+#fast .btn{padding:13px 18px}#fast .b-blue{background:#fff;color:var(--blue)}#fast .b-line{border-color:#fff;color:#fff}
+@media(max-width:650px){#fast .acts{flex-direction:column}}
+@media(max-width:360px){.logo{font-size:.95rem;gap:6px}.me{margin-inline-start:4px}.me:not(.in) span{padding-inline:9px}.me span b{font-size:.78rem}.me span small{font-size:.6rem}}
+
+@media(min-width:801px) and (max-width:1000px){.nr>*{white-space:nowrap}.nr a:not(.pill):not(.logo){font-size:.88rem}.nr>a.pill{display:none}}
 </style>
 </head>
 <body>
@@ -629,11 +663,11 @@ input[type=email],input[type=password],.ltr{direction:ltr;text-align:right}
   <div class="lbb">
     <div class="pn on" id="pt"><div class="flt" id="flt"></div><p class="ptn">اضغط على أي عنصر لعرض تفاصيله وذرّته</p><div class="ptw"><div id="ptg"></div></div><div class="eic" id="eic"></div></div>
     <div class="pn" id="rx"><div class="rxg">
-      <div class="stg" id="stg"><canvas id="fxc"></canvas><div class="boom" id="boom"></div>
+      <div class="stg" id="stg"><div class="chl" id="chl" role="status" hidden></div><div class="boom" id="boom"></div>
         <div class="slots"><div class="sl" id="s0">A</div><span>+</span><div class="sl" id="s1">B</div></div>
-        <svg id="flask" viewBox="0 0 200 240"><defs><clipPath id="fk"><path d="M78 14h44v72l58 116q9 26-15 26H35q-24 0-15-26l58-116z"/></clipPath></defs><g clip-path="url(#fk)"><rect class="lq" id="lq" x="0" y="130" width="200" height="120" fill="#7d9bff"/></g><path d="M78 14h44v72l58 116q9 26-15 26H35q-24 0-15-26l58-116z" fill="rgba(243,240,232,.06)" stroke="#f3f0e8" stroke-width="6" stroke-linejoin="round"/><path d="M70 14h60" stroke="#f3f0e8" stroke-width="8" stroke-linecap="round"/></svg>
-        <div id="tlp"></div><button class="btn b-blue" id="go" type="button">تفاعل!</button></div>
-      <div id="rxr"><div class="tray" id="tray"></div><div class="res" id="res">اختر مادتين ثم اضغط «تفاعل!»</div><div class="tip" id="tip"></div><div class="rxm"><span id="prg"></span><button class="link" id="chb" type="button">ابدأ التحدي</button></div></div>
+        <svg id="flask" viewBox="0 -70 200 310" aria-hidden="true"><defs id="fdefs"><clipPath id="fk"><path d="M78 14h44v72l58 116q9 26-15 26H35q-24 0-15-26l58-116z"/></clipPath></defs><g id="behind"></g><g clip-path="url(#fk)"><rect id="gas" x="0" y="0" width="200" height="240" fill="#fff" style="opacity:0"/><rect class="lq" id="lq" x="0" y="150" width="200" height="200" fill="#7d9bff" style="transform:translateY(100px)"/><g id="inside"></g></g><path d="M78 14h44v72l58 116q9 26-15 26H35q-24 0-15-26l58-116z" fill="rgba(243,240,232,.05)" stroke="#f3f0e8" stroke-width="5" stroke-linejoin="round"/><path d="M70 14h60" stroke="#f3f0e8" stroke-width="8" stroke-linecap="round"/><g id="above"></g></svg>
+        <div id="tlp" role="status"></div><button class="btn b-blue" id="go" type="button">تفاعل!</button></div>
+      <div id="rxr"><div class="tray" id="tray"></div><div class="res" id="res" aria-live="polite">اختر مادتين ثم اضغط «تفاعل!»</div><div class="tip" id="tip"></div><div class="rxm"><span id="prg"></span><button class="link" id="chb" type="button">ابدأ التحدي</button></div><div class="pbar"><i id="pbar"></i></div></div>
     </div></div>
     <div class="pn" id="tp"><div class="tpg" id="tpg"></div><div class="rxm" style="margin-top:18px"><button class="btn b-blue" id="rt" type="button">نصيحة عشوائية</button></div></div>
   </div>
@@ -759,6 +793,7 @@ window.MDK_FIREBASE={
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -871,6 +906,7 @@ curTicket=t;curQR=new QRCode(q,{
   colorLight:'#ffffff',
   correctLevel:QRCode.CorrectLevel.H
 });
+  const old=$('#ticketImg');old&&old.remove();ready=null;const fo=$('#fast');if(fo)fo.hidden=true;
   const d=$('#ticketModal');d.classList.remove('done');d.scrollTop=0;openD(d);
 }
 $('#confirmRegistration').onclick=()=>{const d=$('#ticketModal');d.classList.add('done');d.scrollTop=0};
@@ -903,10 +939,34 @@ function ticketCanvas(){
   text('MADAREK · KNOWLEDGE BEYOND THE ORDINARY',450,1325,18,'#777873',{align:'center',ltr:1,w:400});
   return c;
 }
+function drawQR(x,m,bx,by,size){const n=m.getModuleCount(),cell=size/(n+2);x.fillStyle='#fff';x.fillRect(bx,by,size,size);x.fillStyle='#17191c';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(m.isDark(r,k)){const a=Math.round(bx+(k+1)*cell),b=Math.round(by+(r+1)*cell);x.fillRect(a,b,Math.round(bx+(k+2)*cell)-a,Math.round(by+(r+2)*cell)-b)}}
+/* شكل التحميل الأصلي (تصوير التذكرة بعرض الكمبيوتر)، ثم يُرسم الـ QR فوق مكانه فلا يختفي */
+async function oldLook(){
+  const m=curQR._oQRCode;let fr;
+  try{
+    await document.fonts.ready;
+    fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-9999px;top:0;width:940px;height:900px;border:0';document.body.appendChild(fr);
+    const d=fr.contentDocument;d.open();
+    d.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'+[...document.querySelectorAll('link[rel=stylesheet],style')].map(n=>n.outerHTML).join('')+'</head><body style="margin:0;padding:20px;width:940px;background:#f3f0e8;overflow:visible">'+$('#ticketCard').outerHTML+'</body></html>');d.close();
+    await new Promise(r=>setTimeout(r,700));if(d.fonts)await d.fonts.ready;
+    const card=d.querySelector('#ticketCard'),box=d.querySelector('#ticketQr');box.innerHTML='';
+    const a=card.getBoundingClientRect(),b=box.getBoundingClientRect();
+    const c=await Promise.race([html2canvas(card,{scale:2,backgroundColor:'#f3f0e8',useCORS:true}),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),10000))]);
+    const k=c.width/a.width,x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);
+    drawQR(x,m,Math.round((b.left-a.left)*k),Math.round((b.top-a.top)*k),Math.round(b.width*k));
+    return c;
+  }finally{fr&&fr.remove()}
+}
+let ready=null;
+function prepare(){const t=curTicket;if(ready&&ready.t===t)return ready;const o={t,c:null};ready=o;o.p=oldLook().catch(e=>{console.error(e);return ticketCanvas()}).then(c=>o.c=c);o.p.catch(()=>{ready=null});return o}
+$('#confirmRegistration').addEventListener('click',()=>prepare());
 function toFile(c){const b=atob(c.toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],'Madarek-Ticket.png',{type:'image/png'})}
 $('#downloadTicket').onclick=async function(){
+  const btn=this;
   try{
-    const c=ticketCanvas(),file=toFile(c);
+    const o=prepare();let c=o.c;
+    if(!c){btn.disabled=true;btn.textContent='جارٍ تجهيز الصورة...';c=await o.p}
+    const file=toFile(c);
     let img=$('#ticketImg');if(!img){img=document.createElement('div');img.id='ticketImg';$('#step2 .acts').after(img)}
     img.innerHTML='<p>إذا ما انحفظت الصورة، اضغط عليها مطولًا واختر «حفظ الصورة».</p><img alt="تذكرتك">';img.querySelector('img').src=c.toDataURL('image/png');
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){
@@ -914,6 +974,7 @@ $('#downloadTicket').onclick=async function(){
     }
     const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   }catch(e){console.error(e);alert('تعذر تحميل التذكرة. يمكنك أخذ لقطة شاشة لها.')}
+  finally{btn.disabled=false;btn.textContent='تحميل التذكرة'}
 };
 
 /* إرسال التسجيل */
@@ -926,6 +987,7 @@ $('#madarekForm').addEventListener('submit',async function(e){
     const r=await api('registerStudent',p);
     if(r.ok&&r.ticket){
       showTicket(r.ticket);st.textContent=r.message||'';f.reset();
+      document.dispatchEvent(new CustomEvent('mdk:registered',{detail:{ticket:r.ticket,data:p}}));
       api('getSiteData').then(u=>seats(u.registration)).catch(console.error);
     }else st.textContent=r.message||'تعذر إكمال التسجيل. يرجى المحاولة مرة أخرى.';
   }catch(x){console.error(x);st.textContent=errMsg(x,'حدث خطأ أثناء التسجيل. حاول مرة أخرى.')}
@@ -980,101 +1042,339 @@ let tp=0,tt;$('.logo').addEventListener('click',()=>{tp++;clearTimeout(tt);tt=se
 /* ===== مختبر مدارك: صفحة مستقلة + تفاعلات مع مؤثرات ===== */
 (()=>{
 const L=$('#labx'),vib=n=>navigator.vibrate&&navigator.vibrate(n),SYM='H He Li C N O Na Mg Cl K Fe Au'.split(' ');
-const snd=()=>{};
 /* فتح وإغلاق المختبر */
 function openLab(e){if(L.classList.contains('on'))return;const r=e&&e.currentTarget&&e.currentTarget.getBoundingClientRect?e.currentTarget.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
-L.classList.add('on');document.body.classList.add('lock');fit();snd('t');vib(20);history.pushState({lab:1},'');
+L.classList.add('on');document.body.classList.add('lock');vib(20);history.pushState({lab:1},'');
 if(!still&&L.animate)L.animate([{clipPath:`circle(0px at ${r.left+r.width/2}px ${r.top+r.height/2}px)`},{clipPath:`circle(150% at ${r.left+r.width/2}px ${r.top+r.height/2}px)`}],{duration:750,easing:'cubic-bezier(.2,.8,.2,1)'})}
 function closeLab(fromPop){L.classList.remove('on');document.body.classList.remove('lock');$('#eic').classList.remove('on');if(!fromPop&&history.state&&history.state.lab)history.back()}
 $('#openLab').addEventListener('click',openLab);$('#lbc').onclick=()=>closeLab();
 $$('a[href="#lab"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openLab(e)}));
 addEventListener('popstate',()=>{if(L.classList.contains('on'))closeLab(1)});addEventListener('keydown',e=>{if(e.key=='Escape'&&L.classList.contains('on'))closeLab()});
-/* المؤثرات */
-const st=$('#stg'),cv=$('#fxc'),cx=cv.getContext('2d');let P=[],raf=0,W=0,H=0;
-function fit(){const r=st.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',fit);$$('.tb').forEach(b=>b.addEventListener('click',()=>setTimeout(fit,60)));
-function emit(n,o){for(let i=0;i<n;i++){const a=(o.a0==null?0:o.a0)+Math.random()*(o.a1==null?6.28:o.a1),v=o.v*(.4+Math.random()*.9);P.push({x:o.x,y:o.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:o.g||0,l:0,L:o.L*(.6+Math.random()*.8),r:o.r*(.5+Math.random()),c:o.c[Math.random()*o.c.length|0],s:o.s||0})}if(!raf)raf=requestAnimationFrame(loop)}
-function loop(){cx.clearRect(0,0,W,H);P=P.filter(p=>p.l<p.L);P.forEach(p=>{p.l++;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;const t=1-p.l/p.L;cx.globalAlpha=Math.max(0,t);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r*(p.s?2-t:t+.3),0,6.28);cx.fill()});cx.globalAlpha=1;raf=P.length?requestAnimationFrame(loop):0}
-const org=()=>{const f=$('#flask').getBoundingClientRect();return[f.left+f.width/2,f.top+f.height*.55]};
+/* ===== مختبر التفاعلات ===== */
+/*DATA*/
+const RS={
+H2:{f:'H₂',n:'هيدروجين',full:'الهيدروجين',s:'gas',col:'#dbe9ff',op:.08},
+O2:{f:'O₂',n:'أكسجين',full:'الأكسجين',s:'gas',col:'#8fc0ff',op:.12},
+Na:{f:'Na',n:'صوديوم',full:'الصوديوم',s:'solid',col:'#c9cdd4'},
+K:{f:'K',n:'بوتاسيوم',full:'البوتاسيوم',s:'solid',col:'#b7b3c9'},
+Cl2:{f:'Cl₂',n:'كلور',full:'الكلور',s:'gas',col:'#c4dc3c',op:.36},
+Mg:{f:'Mg',n:'مغنيسيوم',full:'المغنيسيوم',s:'solid',col:'#e4e8ee'},
+Fe:{f:'Fe',n:'حديد',full:'الحديد',s:'solid',col:'#868c96'},
+C:{f:'C',n:'كربون',full:'الكربون (جرافيت)',s:'solid',col:'#07080a'},
+HCl:{f:'HCl',n:'حمض (محلول)',full:'حمض الهيدروكلوريك',s:'liq',col:'#9fc3d8'},
+NaOH:{f:'NaOH',n:'قاعدة (محلول)',full:'محلول هيدروكسيد الصوديوم',s:'liq',col:'#a9a6e6'},
+H2O:{f:'H₂O',n:'ماء',full:'الماء',s:'liq',col:'#3f8cf5'}};
+const PN={H2O:'الماء (H₂O)',NaCl:'ملح الطعام (NaCl)',KCl:'كلوريد البوتاسيوم (KCl)',MgCl2:'كلوريد المغنيسيوم (MgCl₂)',FeCl2:'كلوريد الحديد II (FeCl₂)',FeCl3:'كلوريد الحديد III (FeCl₃)',MgO:'أكسيد المغنيسيوم (MgO)',CO2:'ثاني أكسيد الكربون (CO₂)',Fe2O3:'صدأ الحديد (Fe₂O₃)',NaOH:'هيدروكسيد الصوديوم (NaOH)',KOH:'هيدروكسيد البوتاسيوم (KOH)',H2:'غاز الهيدروجين (H₂)',HCl:'كلوريد الهيدروجين (HCl)',CH4:'غاز الميثان (CH₄)'};
+const RXN={};
+const key=(a,b)=>[a,b].sort().join('+');
+const def=(a,b,o)=>RXN[key(a,b)]=Object.assign({k:'chem',a,b,p:[],e:''},o);
+const no=(a,b,w,n)=>def(a,b,{k:'none',fx:'none',w,n});
+
+/* ---------- الهيدروجين ---------- */
+def('H2','O2',{eq:'2H₂ + O₂ → 2H₂O',name:'ماء',t:'اتحاد',e:'exo',p:['H2O'],fx:'water',say:'مويه! 💧',
+c:'يحتاج شرارة تبدأ التفاعل',s:'يتكوّن الماء: قطرات على جدار الدورق تتجمع في قاعه.',w:'كل ذرة أكسجين ترتبط بذرتي هيدروجين برابطتين تساهميتين.',
+n:'الناتج الوحيد هو الماء، لهذا يُعد الهيدروجين وقودًا نظيفًا. خليطه مع الأكسجين يفرقع بقوة عند إشعاله، فلا يُجرَّب بدون مختص.'});
+def('H2','Cl2',{eq:'H₂ + Cl₂ → 2HCl',name:'غاز كلوريد الهيدروجين',t:'اتحاد',e:'exo',p:['HCl'],fx:'uv',say:'فرقعة!',
+c:'ضوء قوي (أشعة فوق بنفسجية) أو لهب',s:'يتحدان بسرعة قد تصل للفرقعة، ويختفي لون الكلور الأصفر المخضر.',w:'طاقة الضوء تكسر جزيء Cl₂ إلى ذرتين نشطتين تبدآن تفاعلًا متسلسلًا.',
+n:'عندما يذوب غاز HCl في الماء يتكوّن حمض الهيدروكلوريك.'});
+def('H2','Na',{eq:'2Na + H₂ → 2NaH',name:'هيدريد الصوديوم (صلب أبيض)',t:'اتحاد',e:'exo',fx:'heat',solid:'#f1f2f4',say:'هيدريد!',
+c:'تسخين الصوديوم في غاز الهيدروجين (نحو 300°C)',s:'يتحول الفلز إلى مادة صلبة بيضاء.',w:'الصوديوم يعطي إلكترونًا للهيدروجين فيتكوّن أيون الهيدريد H⁻.',
+n:'هيدريد الصوديوم يتفاعل بعنف مع الماء ويطلق غاز الهيدروجين.'});
+def('H2','K',{eq:'2K + H₂ → 2KH',name:'هيدريد البوتاسيوم (صلب أبيض)',t:'اتحاد',e:'exo',fx:'heat',solid:'#eceef2',say:'هيدريد!',
+c:'تسخين البوتاسيوم في غاز الهيدروجين',s:'يتحول الفلز إلى مادة صلبة بيضاء.',w:'البوتاسيوم يعطي إلكترونًا للهيدروجين فيتكوّن أيون الهيدريد H⁻.',
+n:'هيدريد البوتاسيوم شديد النشاط وقد يشتعل في الهواء الرطب.'});
+def('H2','Mg',{eq:'Mg + H₂ → MgH₂',name:'هيدريد المغنيسيوم',t:'اتحاد',e:'exo',fx:'heat',solid:'#c9ccd2',say:'هيدريد!',
+c:'حرارة عالية وضغط مرتفع من الهيدروجين',s:'يمتص المغنيسيوم الهيدروجين ويصير مادة صلبة جديدة.',w:'ذرة المغنيسيوم تعطي إلكترونين لذرتي هيدروجين.',
+n:'يدرسه العلماء وسيلةً لتخزين الهيدروجين.'});
+def('H2','C',{eq:'C + 2H₂ → CH₄',name:'غاز الميثان',t:'اتحاد',e:'exo',p:['CH4'],fx:'heat',say:'ميثان!',hl:'حرارة عالية + عامل حفّاز 🔥',out:'غاز CH₄ لا لون له',
+c:'لا يحدث في الظروف العادية: يحتاج حرارة عالية وعاملًا حفّازًا مثل النيكل',s:'يتناقص الكربون ويتكوّن غاز لا لون له.',w:'ذرة الكربون تكوّن أربع روابط تساهمية مع أربع ذرات هيدروجين.',
+n:'الميثان هو المكوّن الرئيسي للغاز الطبيعي.'});
+no('H2','Fe','لا يتكوّن مركّب بين الحديد والهيدروجين في ظروف المختبر العادية.');
+no('H2','HCl','غاز الهيدروجين لا يتفاعل مع حمض الهيدروكلوريك.','العكس هو المعروف: الفلزات النشطة مع الحمض تُطلق الهيدروجين.');
+no('H2','NaOH','غاز الهيدروجين لا يتفاعل مع المحلول القاعدي في الظروف العادية.');
+no('H2','H2O','الهيدروجين قليل الذوبان في الماء ولا يتفاعل معه.');
+
+/* ---------- الأكسجين ---------- */
+def('Na','O2',{eq:'2Na + O₂ → Na₂O₂',name:'بيروكسيد الصوديوم',t:'احتراق',e:'exo',fx:'burn',flame:'y',solid:'#f5eecb',say:'يشتعل! 🔥',
+c:'تسخين الصوديوم حتى يشتعل',s:'يحترق بلهب أصفر برتقالي ويتكوّن صلب أبيض مصفر (خليط أغلبه البيروكسيد).',w:'الصوديوم يفقد إلكترونه الخارجي بسهولة للأكسجين.',alt:'4Na + O₂ → 2Na₂O',
+n:'مع كمية أكسجين محدودة يتكوّن أكسيد الصوديوم، ولهذا يفقد الصوديوم لمعانه في الهواء.'});
+def('K','O2',{eq:'K + O₂ → KO₂',name:'سوبر أكسيد البوتاسيوم',t:'احتراق',e:'exo',fx:'burn',flame:'l',solid:'#f0a531',say:'لهب بنفسجي!',
+c:'تسخين البوتاسيوم حتى يشتعل',s:'يحترق بلهب بنفسجي ويتكوّن صلب أصفر برتقالي.',w:'البوتاسيوم نشط جدًا، ويكوّن مع الأكسجين الأيون O₂⁻.',alt:'2K + O₂ → K₂O₂',
+n:'يُستخدم KO₂ في أجهزة تنفس الطوارئ لأنه يطلق الأكسجين عند تفاعله مع الرطوبة وثاني أكسيد الكربون.'});
+def('Mg','O2',{eq:'2Mg + O₂ → 2MgO',name:'أكسيد المغنيسيوم (مسحوق أبيض)',t:'احتراق',e:'exo',p:['MgO'],fx:'bright',flame:'w',solid:'#f4f6f9',say:'ضوء ساطع!',
+c:'إشعال شريط المغنيسيوم',s:'ضوء أبيض ساطع جدًا ويتكوّن مسحوق أبيض.',w:'كل ذرة Mg تعطي إلكترونين للأكسجين فيتكوّن Mg²⁺ و O²⁻.',
+n:'لا تنظر مباشرة إلى لهب المغنيسيوم لأنه يؤذي العين.'});
+def('Fe','O2',{eq:'4Fe + 3O₂ → 2Fe₂O₃',name:'أكسيد الحديد III (الصدأ)',t:'أكسدة بطيئة',e:'exo',p:['Fe2O3'],fx:'rust',say:'صدأ…',
+c:'وقت طويل مع وجود رطوبة',s:'طبقة بنية محمرة تتكوّن خلال أيام أو أسابيع، بدون لهب.',w:'الحديد يفقد إلكترونات للأكسجين، والماء يسرّع العملية.',alt:'3Fe + 2O₂ → Fe₃O₄',
+n:'الصدأ أكسيد حديد مائي Fe₂O₃·nH₂O. أما سلك الحديد الرفيع المسخّن في أكسجين نقي فيتوهج ويطلق شرارات ويعطي Fe₃O₄.'});
+def('C','O2',{eq:'C + O₂ → CO₂',name:'غاز ثاني أكسيد الكربون',t:'احتراق كامل',e:'exo',p:['CO2'],fx:'ember',say:'جمرة! 🔥',
+c:'إشعال الكربون مع أكسجين كافٍ',s:'يتوهج الفحم ويتناقص، والغاز الناتج لا لون له.',w:'ذرة الكربون تتشارك الإلكترونات مع ذرتي أكسجين.',alt:'2C + O₂ → 2CO',
+n:'إذا نقص الأكسجين يتكوّن أول أكسيد الكربون السام، لذلك لا يُشعل الفحم في غرفة مغلقة.'});
+no('O2','Cl2','الكلور والأكسجين لا يتحدان مباشرة.');
+no('O2','HCl','لا يتفاعلان في درجة حرارة الغرفة.','يلزم حرارة عالية وعامل حفّاز حتى يتأكسد HCl.');
+no('O2','NaOH','الأكسجين لا يتفاعل مع محلول هيدروكسيد الصوديوم.');
+no('O2','H2O','يذوب قليل من الأكسجين في الماء بدون تفاعل كيميائي.','بهذا الأكسجين الذائب تتنفس الأسماك.');
+
+/* ---------- الصوديوم ---------- */
+def('Na','Cl2',{eq:'2Na + Cl₂ → 2NaCl',name:'كلوريد الصوديوم (ملح الطعام)',t:'اتحاد أيوني',e:'exo',p:['NaCl'],fx:'salt',flame:'y',say:'ملح! 🧂',
+c:'صوديوم مسخّن يوضع في غاز الكلور',s:'يحترق الصوديوم بلهب برتقالي مصفر، ويتكوّن دخان أبيض يترسب ملحًا أبيض.',w:'كل ذرة صوديوم تعطي إلكترونًا لذرة كلور، فيتكوّن Na⁺ و Cl⁻ ويتجاذبان.',
+n:'فلز يتفاعل مع الماء بعنف + غاز سام = ملح نأكله!'});
+def('Na','H2O',{eq:'2Na + 2H₂O → 2NaOH + H₂↑',name:'هيدروكسيد الصوديوم + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['NaOH','H2'],fx:'boom',say:'بووم! 💥',
+c:'درجة حرارة الغرفة، ويبدأ فورًا',s:'ينصهر الصوديوم على شكل كرة تجري فوق الماء، وقد يشتعل الهيدروجين بلهب أصفر برتقالي وينفجر خاصة مع القطع الكبيرة.',w:'الصوديوم يفقد إلكترونه بسهولة فيزيح الهيدروجين من الماء.',
+n:'لهذا يُحفظ الصوديوم تحت الزيت، بعيدًا عن الماء.'});
+def('Na','HCl',{eq:'2Na + 2HCl → 2NaCl + H₂↑',name:'ملح الطعام (ذائب) + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['NaCl','H2'],fx:'boom',liq:'#8fb4d0',say:'بووم! 💥',
+c:'درجة حرارة الغرفة',s:'تفاعل عنيف جدًا وخطير، وقد ينفجر.',w:'الصوديوم أنشط من الهيدروجين بكثير فيزيحه من الحمض.',
+n:'هذا التفاعل خطير ولا يُجرى في مختبرات المدارس.'});
+def('Na','NaOH',{eq:'2Na + 2H₂O → 2NaOH + H₂↑',name:'هيدروكسيد صوديوم إضافي + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['NaOH','H2'],fx:'boom',liq:'#9c99d8',say:'بووم! 💥',
+c:'الصوديوم يتفاعل مع الماء الموجود في المحلول',s:'يفور بقوة وقد يشتعل الهيدروجين.',w:'القاعدة نفسها لا تتغير؛ الذي يتفاعل هو ماء المحلول.',
+n:'أي محلول مائي فيه ماء، فالفلزات القلوية خطيرة معه.'});
+def('Na','K',{k:'phys',eq:'',name:'سبيكة الصوديوم والبوتاسيوم (NaK)',t:'خلط فلزين',fx:'alloy',say:'سبيكة!',
+c:'تلامس الفلزين بنسب معينة بمعزل عن الهواء والماء',s:'يمتزج الفلزان الصلبان ويتكوّن سائل فضي في درجة حرارة الغرفة.',w:'هو خليط فلزي، وانصهاره أقل بكثير من انصهار كل فلز وحده.',
+n:'سبيكة خطيرة جدًا مع الماء والهواء، وتُستخدم سائل تبريد في بعض المفاعلات.'});
+no('Na','Mg','كلاهما فلز يميل إلى فقد الإلكترونات، فلا يتفاعل أحدهما مع الآخر.');
+no('Na','Fe','لا يتفاعل الصوديوم مع الحديد.');
+no('Na','C','لا يحدث تفاعل يُذكر بين الصوديوم والجرافيت في الظروف العادية.');
+
+/* ---------- البوتاسيوم ---------- */
+def('K','Cl2',{eq:'2K + Cl₂ → 2KCl',name:'كلوريد البوتاسيوم (ملح أبيض)',t:'اتحاد أيوني',e:'exo',p:['KCl'],fx:'salt',flame:'l',say:'ملح! 🧂',
+c:'بوتاسيوم مسخّن يوضع في غاز الكلور',s:'يحترق بلهب بنفسجي ويتكوّن صلب أبيض.',w:'كل ذرة بوتاسيوم تعطي إلكترونًا لذرة كلور.',
+n:'يدخل KCl في صناعة الأسمدة.'});
+def('K','H2O',{eq:'2K + 2H₂O → 2KOH + H₂↑',name:'هيدروكسيد البوتاسيوم + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['KOH','H2'],fx:'boom',lil:1,say:'بووووم! 💥',
+c:'درجة حرارة الغرفة، ويبدأ فورًا',s:'أعنف من الصوديوم: يشتعل الهيدروجين فورًا بلهب بنفسجي وقد ينفجر.',w:'إلكترون البوتاسيوم الخارجي أبعد عن النواة فيفقده أسهل.',
+n:'كلما نزلت في المجموعة الأولى زاد النشاط.'});
+def('K','HCl',{eq:'2K + 2HCl → 2KCl + H₂↑',name:'كلوريد البوتاسيوم (ذائب) + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['KCl','H2'],fx:'boom',lil:1,liq:'#8fb4d0',say:'بووووم! 💥',
+c:'درجة حرارة الغرفة',s:'تفاعل انفجاري خطير جدًا مع لهب بنفسجي.',w:'البوتاسيوم أنشط من الهيدروجين بكثير فيزيحه من الحمض.',
+n:'هذا التفاعل خطير ولا يُجرى في مختبرات المدارس.'});
+def('K','NaOH',{eq:'2K + 2H₂O → 2KOH + H₂↑',name:'هيدروكسيد البوتاسيوم + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['KOH','H2'],fx:'boom',lil:1,liq:'#9c99d8',say:'بووووم! 💥',
+c:'البوتاسيوم يتفاعل مع الماء الموجود في المحلول',s:'يشتعل بلهب بنفسجي وقد ينفجر.',w:'هيدروكسيد الصوديوم لا يتغير؛ الذي يتفاعل هو ماء المحلول.',
+n:'أي محلول مائي فيه ماء، فالفلزات القلوية خطيرة معه.'});
+def('C','K',{eq:'8C + K → KC₈',name:'مركّب البوتاسيوم مع الجرافيت',t:'إقحام',e:'exo',fx:'heat',solid:'#b5803c',say:'برونزي!',hl:'تسخين بمعزل عن الهواء 🔥',out:'الجرافيت صار برونزي اللون',
+c:'صهر البوتاسيوم على مسحوق الجرافيت بمعزل عن الهواء والرطوبة',s:'يتحول الجرافيت الأسود إلى لون برونزي.',w:'ذرات البوتاسيوم تدخل بين طبقات الجرافيت وتعطيها إلكترونات.',
+n:'دخول الأيونات بين طبقات الجرافيت هو فكرة عمل قطب بطاريات الليثيوم.'});
+no('K','Mg','كلاهما فلز يميل إلى فقد الإلكترونات، فلا يتفاعل أحدهما مع الآخر.');
+no('K','Fe','لا يتفاعل البوتاسيوم مع الحديد.');
+
+/* ---------- الكلور ---------- */
+def('Mg','Cl2',{eq:'Mg + Cl₂ → MgCl₂',name:'كلوريد المغنيسيوم (صلب أبيض)',t:'اتحاد أيوني',e:'exo',p:['MgCl2'],fx:'burn',flame:'w',solid:'#f4f6f9',say:'يحترق!',
+c:'مغنيسيوم مسخّن أو مشتعل يوضع في غاز الكلور',s:'يحترق بلهب أبيض ويتكوّن صلب أبيض.',w:'ذرة Mg تعطي إلكترونين، واحدًا لكل ذرة كلور.',
+n:'ينتج أيون Mg²⁺ مع أيونين من Cl⁻.'});
+def('Fe','Cl2',{eq:'2Fe + 3Cl₂ → 2FeCl₃',name:'كلوريد الحديد III',t:'اتحاد',e:'exo',p:['FeCl3'],fx:'brown',say:'دخان بني!',
+c:'سلك أو صوف حديد مسخّن في غاز الكلور',s:'يتوهج الحديد ويتصاعد دخان بني محمر، ويترسب صلب داكن.',w:'الكلور مؤكسد قوي، فيرفع الحديد إلى Fe³⁺.',
+n:'أما مع حمض الهيدروكلوريك فيعطي الحديد FeCl₂ وليس FeCl₃.'});
+def('Cl2','H2O',{eq:'Cl₂ + H₂O ⇌ HCl + HClO',name:'ماء الكلور: حمض الهيدروكلوريك + حمض الهيبوكلوروز',t:'تفاعل منعكس',p:['HCl'],fx:'solution',liq:'#a6d49a',say:'ماء الكلور',out:'محلول أصفر مخضر باهت',keep:.08,
+c:'ذوبان غاز الكلور في الماء',s:'يذوب جزء من الكلور ويتكوّن محلول أصفر مخضر باهت.',w:'جزء من الكلور يتأكسد وجزء يُختزل في الوقت نفسه.',
+n:'حمض HClO يقتل الجراثيم، ولهذا يُستخدم الكلور في تعقيم المياه.'});
+def('Cl2','NaOH',{eq:'Cl₂ + 2NaOH → NaCl + NaClO + H₂O',name:'ملح + هيبوكلوريت الصوديوم (المبيّض) + ماء',t:'أكسدة واختزال ذاتي',e:'exo',p:['NaCl','H2O'],fx:'solution',liq:'#b9c0ea',say:'مبيّض!',out:'اختفى لون الكلور',keep:0,
+c:'محلول هيدروكسيد صوديوم بارد ومخفف',s:'يمتص المحلول غاز الكلور ويختفي لونه.',w:'ذرة كلور تُختزل إلى Cl⁻ والأخرى تتأكسد داخل ClO⁻.',
+n:'تحذير: لا تخلط المبيّض مع الأحماض أو منظفات الحمّام، لأنه يطلق غاز الكلور السام.'});
+no('Cl2','C','الكلور لا يتحد مع الكربون مباشرة.');
+no('Cl2','HCl','لا يحدث تفاعل كيميائي يُذكر بين الكلور وحمض الهيدروكلوريك.');
+
+/* ---------- المغنيسيوم ---------- */
+def('Mg','H2O',{eq:'Mg + 2H₂O → Mg(OH)₂ + H₂↑',name:'هيدروكسيد المغنيسيوم + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['H2'],fx:'fizz',bn:7,span:4200,speed:1900,shrink:1,say:'ببطء…',out:'فقاعات قليلة جدًا',
+c:'مع الماء البارد، والتفاعل بطيء جدًا',s:'بعد دقائق تظهر فقاعات قليلة على سطح الشريط ثم يكاد يتوقف.',w:'طبقة Mg(OH)₂ قليلة الذوبان تغطي الفلز وتمنع تلامسه مع الماء.',alt:'Mg + H₂O → MgO + H₂',
+n:'مع بخار الماء يحترق المغنيسيوم بسرعة ويعطي أكسيد المغنيسيوم (المعادلة المرتبطة).'});
+def('Mg','HCl',{eq:'Mg + 2HCl → MgCl₂ + H₂↑',name:'كلوريد المغنيسيوم (ذائب) + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['MgCl2','H2'],fx:'fizz',bn:85,span:3200,speed:750,shrink:.12,warm:1,liq:'#a9d2e2',say:'فوران!',out:'غاز H₂ يتصاعد والمحلول يسخن',
+c:'درجة حرارة الغرفة',s:'فوران سريع، والشريط يتآكل حتى يختفي، والأنبوب يسخن.',w:'المغنيسيوم أنشط من الهيدروجين فيزيحه من الحمض.',
+n:'يُكشف عن الهيدروجين بعود مشتعل يُحدث فرقعة خفيفة.'});
+no('Mg','Fe','فلزان لا يتفاعل أحدهما مع الآخر.');
+no('Mg','C','لا يتفاعلان في ظروف المختبر العادية.');
+no('Mg','NaOH','المغنيسيوم لا يذوب عمليًا في القواعد، فطبقة الهيدروكسيد تحميه.');
+
+/* ---------- الحديد والكربون ---------- */
+def('Fe','HCl',{eq:'Fe + 2HCl → FeCl₂ + H₂↑',name:'كلوريد الحديد II (ذائب) + غاز الهيدروجين',t:'إحلال بسيط',e:'exo',p:['FeCl2','H2'],fx:'fizz',bn:32,span:3600,speed:1200,shrink:.65,liq:'#8fd0a6',say:'فقاعات!',out:'المحلول يميل للأخضر الفاتح',
+c:'درجة حرارة الغرفة، وهو أبطأ من تفاعل المغنيسيوم',s:'فقاعات هادئة، والمحلول يميل إلى الأخضر الفاتح.',w:'الفلز الأنشط من الهيدروجين يزيحه من الحمض.',
+n:'الناتج حديد II وليس حديد III.'});
+def('Fe','H2O',{eq:'3Fe + 4H₂O ⇌ Fe₃O₄ + 4H₂',name:'أكسيد الحديد المغناطيسي + غاز الهيدروجين',t:'أكسدة واختزال (منعكس)',e:'exo',p:['H2'],fx:'steam',solid:'#18191c',say:'بخار! ♨️',out:'صلب أسود وغاز H₂',
+c:'بخار ماء يمر على حديد محمّى لدرجة الاحمرار',s:'يتكوّن صلب أسود ويخرج غاز الهيدروجين.',w:'الحديد المحمّى يسحب الأكسجين من جزيئات الماء.',
+n:'الماء البارد الخالي من الأكسجين لا يكاد يؤثر في الحديد، أما مع وجود الأكسجين فيصدأ.'});
+def('Fe','C',{eq:'3Fe + C → Fe₃C',name:'كربيد الحديد (السمنتيت)',t:'اتحاد',e:'endo',fx:'heat',solid:'#676c76',say:'فولاذ!',hl:'حرارة أفران الصلب 🔥',out:'كربيد حديد داخل الفولاذ',
+c:'حرارة عالية جدًا كما في أفران صناعة الصلب',s:'يذوب الكربون في الحديد المتوهج، وعند التبريد يتكوّن كربيد الحديد داخله.',w:'ذرات الكربون الصغيرة تنتشر بين ذرات الحديد وترتبط بها.',
+n:'نسبة صغيرة من الكربون تحوّل الحديد إلى فولاذ أقوى وأصلب.'});
+no('Fe','NaOH','لا يحدث تفاعل يُذكر، فالوسط القاعدي يكوّن على الحديد طبقة تحميه.');
+def('C','H2O',{eq:'C + H₂O → CO + H₂',name:'أول أكسيد الكربون + هيدروجين (غاز الماء)',t:'أكسدة واختزال',e:'endo',p:['H2'],fx:'steam',say:'غاز الماء',out:'غازا CO و H₂',
+c:'بخار ماء على فحم محمّى جدًا (نحو 1000°C)',s:'يخرج غازان لا لون لهما ويتناقص الفحم.',w:'الكربون المحمّى يسحب الأكسجين من جزيء الماء.',
+n:'أول أكسيد الكربون غاز سام لا لون له ولا رائحة.'});
+no('C','HCl','الكربون لا يتفاعل مع حمض الهيدروكلوريك.');
+no('C','NaOH','الكربون لا يتفاعل مع المحلول القاعدي في الظروف العادية.');
+
+/* ---------- المحاليل ---------- */
+def('HCl','NaOH',{eq:'HCl + NaOH → NaCl + H₂O',name:'ملح الطعام (ذائب) + ماء',t:'تعادل',e:'exo',p:['NaCl','H2O'],fx:'neutral',say:'تعادل!',
+c:'درجة حرارة الغرفة',s:'لا يتغير اللون لكن المحلول يسخن. الملح يبقى ذائبًا ويظهر لو بخّرت الماء.',w:'أيون H⁺ من الحمض يتحد مع OH⁻ من القاعدة فيتكوّن الماء.',
+n:'عند التعادل التام بين حمض قوي وقاعدة قوية يكون pH = 7 عند 25°C.'});
+def('HCl','H2O',{k:'phys',eq:'',name:'حمض هيدروكلوريك مخفف',t:'تخفيف',fx:'dilute',liq:'#8dbbe0',say:'تخفيف',
+c:'درجة حرارة الغرفة',s:'يزيد حجم المحلول ويدفأ قليلًا.',w:'لا تتكوّن مادة جديدة؛ الأيونات تتوزع في ماء أكثر.',
+n:'قاعدة السلامة: أضف الحمض إلى الماء، ولا تضف الماء إلى الحمض المركّز.'});
+def('NaOH','H2O',{k:'phys',eq:'',name:'محلول هيدروكسيد صوديوم مخفف',t:'تخفيف',fx:'dilute',liq:'#8f9fe8',say:'تخفيف',
+c:'درجة حرارة الغرفة',s:'يزيد حجم المحلول ويصير تركيزه أقل.',w:'لا تتكوّن مادة جديدة؛ الأيونات تتوزع في ماء أكثر.',
+n:'إذابة حبيبات NaOH الصلبة في الماء تطلق حرارة كبيرة، وهي مادة كاوية.'});
+/*END DATA*/
+
+/* مؤثرات كامل الشاشة: للانفجار وقطرات الماء */
 const FS=document.createElement('canvas');FS.id='fxs';document.body.appendChild(FS);const fc=FS.getContext('2d');let A=[],fr=0,FW=0,FH=0;
 function fz(){const d=Math.min(devicePixelRatio||1,2);FW=innerWidth;FH=innerHeight;FS.width=FW*d;FS.height=FH*d;fc.setTransform(d,0,0,d,0,0)}fz();addEventListener('resize',fz);
 function run(a){A.push(a);if(!fr)fr=requestAnimationFrame(lp)}
 function lp(){fc.clearRect(0,0,FW,FH);const t=performance.now();A=A.filter(a=>a(t));fr=A.length?requestAnimationFrame(lp):0}
-const flash=(c,ms,pk,x,y,sol)=>{let t0;run(n=>{t0=t0||n;const k=(n-t0)/ms;if(k>=1)return 0;fc.globalAlpha=pk*Math.min(1,k*12)*(1-k)*(1-k);if(sol)fc.fillStyle=c;else{const g=fc.createRadialGradient(x,y,0,x,y,Math.max(FW,FH)*.8);g.addColorStop(0,c);g.addColorStop(1,'rgba(255,120,0,0)');fc.fillStyle=g}fc.fillRect(0,0,FW,FH);fc.globalAlpha=1;return 1})};
+const flash=(c,ms,pk,x,y)=>{let t0;run(n=>{t0=t0||n;const k=(n-t0)/ms;if(k>=1)return 0;fc.globalAlpha=pk*Math.min(1,k*12)*(1-k)*(1-k);const g=fc.createRadialGradient(x,y,0,x,y,Math.max(FW,FH)*.8);g.addColorStop(0,c);g.addColorStop(1,'rgba(255,255,255,0)');fc.fillStyle=g;fc.fillRect(0,0,FW,FH);fc.globalAlpha=1;return 1})};
 const ringfx=(x,y,c,ms,dl)=>{let t0;run(n=>{t0=t0||n+(dl||0);const k=(n-t0)/ms;if(k<0)return 1;if(k>=1)return 0;const e=1-Math.pow(1-k,3);fc.globalAlpha=1-k;fc.strokeStyle=c;fc.lineWidth=2+(1-k)*16;fc.beginPath();fc.arc(x,y,e*Math.max(FW,FH)*.6,0,6.283);fc.stroke();fc.globalAlpha=1;return 1})};
 function ptc(n,o){const P=[];for(let i=0;i<n;i++){const a=Math.random()*6.283,v=o.v*(.3+Math.random()*.8);P.push({x:o.x+(o.sx||0)*(Math.random()-.5),y:o.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v+(o.up||0),r:o.r*(.5+Math.random()*.8),c:o.c[Math.random()*o.c.length|0],L:o.L*(.6+Math.random()*.7)})}
 let f=0,l=0;run(n=>{const dt=l?Math.min(3,(n-l)/16.7):1;l=n;f+=dt;let al=0;P.forEach(p=>{if(f>p.L)return;al++;const k=f/p.L,m=Math.pow(o.d||1,dt);p.vy+=o.g*dt;p.vx*=m;p.vy*=m;p.x+=p.vx*dt;p.y+=p.vy*dt;fc.globalAlpha=Math.max(0,1-k);fc.fillStyle=p.c;fc.beginPath();fc.arc(p.x,p.y,Math.max(.5,p.r*(1+(o.grow==null?-.6:o.grow)*k)),0,6.283);fc.fill()});fc.globalAlpha=1;return al})}
 function drop(x,y,r){const g=fc.createRadialGradient(x-r*.3,y-r*.35,r*.1,x,y,r);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.55,'rgba(170,205,255,.16)');g.addColorStop(1,'rgba(40,90,190,.4)');fc.fillStyle=g;fc.beginPath();fc.ellipse(x,y,r*.88,r,0,0,6.283);fc.fill();fc.fillStyle='rgba(255,255,255,.85)';fc.beginPath();fc.arc(x-r*.35,y-r*.42,r*.2,0,6.283);fc.fill()}
-function water(x,y){const N=FW<700?55:100,D=[];for(let i=0;i<N;i++){const yy=Math.random()*FH*.95;D.push({x:Math.random()*FW,y:yy,y0:yy,r:4+Math.random()*Math.random()*22,v:0,s:Math.random()<.3,d:200+Math.random()*1200})}
+function splash(x,y){const N=FW<700?55:100,D=[];for(let i=0;i<N;i++){const yy=Math.random()*FH*.95;D.push({x:Math.random()*FW,y:yy,y0:yy,r:4+Math.random()*Math.random()*22,v:0,s:Math.random()<.3,d:200+Math.random()*900})}
 ptc(60,{x,y,v:12,up:-5,g:.35,d:.985,r:5,c:['rgba(190,220,255,.85)','rgba(255,255,255,.8)'],L:60});
-let t0;run(n=>{t0=t0||n;const ms=n-t0;if(ms>5200)return 0;const ga=ms>3600?Math.max(0,1-(ms-3600)/1600):1;
-const g=fc.createLinearGradient(0,0,0,FH);g.addColorStop(0,'rgba(120,175,255,.26)');g.addColorStop(1,'rgba(80,140,230,.1)');fc.globalAlpha=ga*Math.min(1,ms/500);fc.fillStyle=g;fc.fillRect(0,0,FW,FH);
+let t0;run(n=>{t0=t0||n;const ms=n-t0;if(ms>4200)return 0;const ga=ms>2800?Math.max(0,1-(ms-2800)/1400):1;
 D.forEach(d=>{if(ms<d.d)return;const a=ga*Math.min(1,(ms-d.d)/300);if(d.s){d.v=Math.max(0,Math.min(3.2,d.v+(Math.random()-.42)*.16));d.y+=d.v}
 if(d.y>d.y0){fc.globalAlpha=a*.5;fc.strokeStyle='rgba(175,210,255,.35)';fc.lineWidth=d.r*.45;fc.lineCap='round';fc.beginPath();fc.moveTo(d.x,d.y0);fc.lineTo(d.x,d.y);fc.stroke()}
 fc.globalAlpha=a;drop(d.x,d.y,d.r*(.6+.4*ga))});fc.globalAlpha=1;return 1})}
-function fire(){const N=Math.ceil(FW/38),T=[];for(let i=0;i<N;i++)T.push({x:(i+.5)*FW/N+(Math.random()-.5)*20,h:FH*(.26+Math.random()*.3),w:48+Math.random()*40,p:Math.random()*9,s:.004+Math.random()*.004});
-for(let i=0;i<5;i++)setTimeout(()=>ptc(14,{x:FW/2,sx:FW,y:FH,v:2,up:-5,g:-.03,d:.99,r:3,c:['#ffd27a','#ff8a1e','#fff'],L:90}),i*500);
-let t0;run(n=>{t0=t0||n;const ms=n-t0;if(ms>5000)return 0;const env=Math.min(1,ms/500)*(ms>3600?Math.max(0,1-(ms-3600)/1400):1);
-const g=fc.createLinearGradient(0,FH,0,FH*.3);g.addColorStop(0,'rgba(255,120,20,'+(.5*env)+')');g.addColorStop(1,'rgba(255,60,0,0)');fc.fillStyle=g;fc.fillRect(0,0,FW,FH);
+function fire(lil){const N=Math.ceil(FW/38),T=[],bg=lil?'150,90,255':'255,120,20',s=lil?['rgba(244,234,255,.95)','rgba(190,140,255,.8)','rgba(125,70,230,.45)','rgba(80,30,160,0)']:['rgba(255,240,170,.95)','rgba(255,170,30,.8)','rgba(230,60,0,.45)','rgba(160,20,0,0)'];
+for(let i=0;i<N;i++)T.push({x:(i+.5)*FW/N+(Math.random()-.5)*20,h:FH*(.2+Math.random()*.26),w:48+Math.random()*40,p:Math.random()*9,s:.004+Math.random()*.004});
+let t0;run(n=>{t0=t0||n;const ms=n-t0;if(ms>2600)return 0;const env=Math.min(1,ms/300)*(ms>1600?Math.max(0,1-(ms-1600)/1000):1);
+const g=fc.createLinearGradient(0,FH,0,FH*.35);g.addColorStop(0,'rgba('+bg+','+(.45*env)+')');g.addColorStop(1,'rgba('+bg+',0)');fc.fillStyle=g;fc.fillRect(0,0,FW,FH);
 fc.globalCompositeOperation='lighter';
 T.forEach(f=>{const fl=.75+.25*Math.sin(ms*f.s*6+f.p)+.12*Math.sin(ms*.021+f.p*3),h=f.h*env*fl,w=f.w*(.85+.15*Math.sin(ms*.01+f.p)),sw=Math.sin(ms*.006+f.p)*w*.35;
-const g2=fc.createLinearGradient(0,FH,0,FH-h);g2.addColorStop(0,'rgba(255,240,170,.95)');g2.addColorStop(.35,'rgba(255,170,30,.8)');g2.addColorStop(.75,'rgba(230,60,0,.45)');g2.addColorStop(1,'rgba(160,20,0,0)');
+const g2=fc.createLinearGradient(0,FH,0,FH-h-1);[0,.35,.75,1].forEach((o,i)=>g2.addColorStop(o,s[i]));
 fc.fillStyle=g2;fc.beginPath();fc.moveTo(f.x-w/2,FH);fc.quadraticCurveTo(f.x-w*.45,FH-h*.5,f.x+sw,FH-h);fc.quadraticCurveTo(f.x+w*.45,FH-h*.5,f.x+w/2,FH);fc.closePath();fc.fill()});
 fc.globalCompositeOperation='source-over';return 1})}
-function fx(t,k,w,fi){if(still)return;const[x,y]=org();
-if(t=='x'){const c=k=='K'?['#d2b6ff','#fff','#9b6bff']:['#ffb347','#ff6a00','#fff3b0'];
-flash('#fff6d0',950,.95,x,y);ringfx(x,y,'#fff',700);ringfx(x,y,'#ffb347',1000,120);
-ptc(150,{x,y,v:14,g:.25,d:.97,r:4,c:c,L:55});ptc(46,{x,y,v:6,g:-.06,d:.97,r:22,c:['rgba(255,140,40,.55)','rgba(255,220,120,.5)'],L:50,grow:1.2});ptc(34,{x,y,v:4,g:-.04,d:.98,r:26,c:['rgba(40,40,46,.55)','rgba(70,70,76,.5)'],L:95,grow:1.6})}
-else if(t=='f'){flash('#ffffff',1100,.92,x,y,1);flash('#9db8ff',700,.6,x,y);ringfx(x,y,'#fff',600);ptc(70,{x,y,v:10,g:.05,d:.96,r:3,c:['#fff','#9db8ff','#ffd27a'],L:42})}
-else if(t=='b'){flash('#bfe0ff',500,.3,x,y);for(let i=0;i<60;i++)setTimeout(()=>ptc(1,{x:x+(Math.random()-.5)*90,y:y+40,v:.8,up:-2.2,g:-.03,r:5,c:['rgba(255,255,255,.85)'],L:80}),i*28)}
-else if(t=='r'){flash('#b9764c',900,.18,x,y,1);for(let i=0;i<40;i++)setTimeout(()=>ptc(1,{x:x+(Math.random()-.5)*90,y:y+10,v:.6,g:.02,r:3,c:['#8a5a3c','#b9764c'],L:70}),i*45)}
-if(fi)fire();if(w)setTimeout(()=>water(x,y),380)}
-const fly=(a0,to,txt)=>{if(still)return;const a=a0.getBoundingClientRect(),b=to.getBoundingClientRect(),e=document.createElement('div'),dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;e.className='fly';e.textContent=txt;e.style.left=a.left+a.width/2+'px';e.style.top=a.top+a.height/2+'px';document.body.appendChild(e);e.animate([{transform:'translate(-50%,-50%) scale(1)'},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.2)`}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>e.remove()};
-/* بيانات التفاعلات: [أ، ب، معادلة، ناتج، مؤثر، شرح، نصيحة، كلمة، لون السائل] */
-const RS={H2:['H₂','هيدروجين'],O2:['O₂','أكسجين'],Na:['Na','صوديوم'],K:['K','بوتاسيوم'],Cl2:['Cl₂','كلور'],Mg:['Mg','مغنيسيوم'],Fe:['Fe','حديد'],C:['C','كربون'],HCl:['HCl','حمض'],NaOH:['NaOH','قاعدة'],H2O:['H₂O','ماء']};
-const RX=[['H2','O2','2H₂ + O₂ → 2H₂O','ماء (H₂O)','f','يحترق الهيدروجين بسرعة ويتكوّن الماء!','الهيدروجين وقود المستقبل: ناتج احتراقه ماء فقط.','فلاش!','#cfe0ff'],
-['Na','Cl2','2Na + Cl₂ → 2NaCl','كلوريد الصوديوم (ملح الطعام)','f','معدن نشط + غاز سام = ملح الطعام!','في الرابطة الأيونية ذرة تعطي إلكترونًا وذرة تأخذه.','فلاش!','#ffffff'],
-['Na','H2O','2Na + 2H₂O → 2NaOH + H₂↑','هيدروكسيد الصوديوم + غاز الهيدروجين','x','الصوديوم ينصهر ويجري فوق الماء ويحرّر هيدروجين قد يشتعل بقوة.','لهذا تُحفظ الفلزات القلوية تحت الزيت، بعيدًا عن الماء.','بووم!','#b9c8ff'],
-['K','H2O','2K + 2H₂O → 2KOH + H₂↑','هيدروكسيد البوتاسيوم + غاز الهيدروجين','x','أعنف من الصوديوم، ويشتعل الهيدروجين بلهب بنفسجي!','كلما نزلت في المجموعة الأولى زادت الشراسة.','بووووم!','#d9c8ff'],
-['Mg','O2','2Mg + O₂ → 2MgO','أكسيد المغنيسيوم','f','وميض أبيض ساطع ويتكوّن مسحوق أبيض هو MgO.','شرائط المغنيسيوم تُستخدم في الألعاب النارية.','وميض!','#ffffff'],
-['Fe','O2','4Fe + 3O₂ → 2Fe₂O₃','أكسيد الحديد III (الصدأ)','r','أكسدة بطيئة… وهذا هو الصدأ.','الصدأ يحتاج أكسجين وماء معًا؛ الطلاء والجلفنة يمنعانهما.','صدأ…','#8a5a3c'],
-['C','O2','C + O₂ → CO₂','ثاني أكسيد الكربون','f','احتراق الكربون يعطي غاز CO₂.','الاحتراق الناقص يعطي CO السام؛ لا تشغّل مدفأة في غرفة مغلقة.','لهب!','#9aa3b5'],
-['HCl','NaOH','HCl + NaOH → NaCl + H₂O','كلوريد الصوديوم + ماء','b','تعادل: حمض + قاعدة = ملح + ماء!','عند التعادل يقترب pH من 7.','تعادل!','#7d9bff'],
-['H2','Cl2','H₂ + Cl₂ → 2HCl','كلوريد الهيدروجين (HCl)','f','يتحدان بسرعة عند تعرضهما لضوء قوي.','بعض التفاعلات يبدأها الضوء!','فلاش!','#d8e3ff'],
-['Mg','HCl','Mg + 2HCl → MgCl₂ + H₂↑','كلوريد المغنيسيوم + غاز الهيدروجين','b','المغنيسيوم يذوب ويتصاعد الهيدروجين، ويبقى كلوريد المغنيسيوم في المحلول.','فقاعات الغاز من علامات حدوث تفاعل كيميائي.','فقاعات!','#7d9bff'],
-['Mg','Cl2','Mg + Cl₂ → MgCl₂','كلوريد المغنيسيوم','f','يحترق المغنيسيوم في الكلور بلهب أبيض ويتكوّن ملح MgCl₂.','Mg يفقد إلكترونين وكل ذرة كلور تأخذ إلكترونًا.','وميض!','#ffffff'],
-['Fe','Cl2','2Fe + 3Cl₂ → 2FeCl₃','كلوريد الحديد III','f','الحديد الساخن يتوهج في الكلور ويتصاعد دخان بني محمر.','الكلور مؤكسد قوي يحوّل الحديد إلى Fe³⁺ مباشرة.','توهج!','#c98a4b'],
-['Fe','HCl','Fe + 2HCl → FeCl₂ + H₂↑','كلوريد الحديد II + غاز الهيدروجين','b','فقاعات هيدروجين هادئة والمحلول يميل للأخضر الفاتح.','الفلز الأنشط من الهيدروجين يزيحه من الحمض.','فقاعات!','#9fd8b0'],
-['K','Cl2','2K + Cl₂ → 2KCl','كلوريد البوتاسيوم','f','تفاعل شديد يعطي ملح KCl المستخدم في الأسمدة.','فلزات المجموعة الأولى تعطي أملاحًا مع الهالوجينات.','وميض!','#e7dcff']];
-const TIPS=['احفظ العناصر بعائلاتها: كل عمود في الجدول له طباع واحدة.','المعادلة لازم تتوازن: عدد الذرات قبل التفاعل = بعده.','الإلكترونات الخارجية هي اللي تحدد سلوك العنصر.','ابدأ أي مسألة بكتابة المعطيات والمطلوب.','لا تسأل «وش حصل» فقط، اسأل «ليش حصل».','راجع الدرس بعد 24 ساعة؛ التكرار المتباعد يثبّت المعلومة.','اشرح الدرس لزميلك: إذا قدرت تشرحه فأنت فاهمه.'];
-const SAFE='السلامة أولًا: لا تجرّب الفلزات القلوية مع الماء إلا بإشراف معلمك وفي المختبر.';
-let S=[null,null],found=new Set(),pts=0,ch={on:0,r:0,sc:0,st:0,t:null};
-try{found=new Set(JSON.parse(localStorage.getItem('mdk_f')||'[]'));pts=+localStorage.getItem('mdk_p')||0}catch(e){}
-const sv=()=>{try{localStorage.setItem('mdk_f',JSON.stringify([...found]));localStorage.setItem('mdk_p',pts)}catch(e){}};
-const best=()=>{try{return+localStorage.getItem('mdk_b')||0}catch(e){return 0}};
-const pp=e=>{e.classList.remove('pp');void e.offsetWidth;e.classList.add('pp')},res=h=>{const e=$('#res');e.innerHTML=h;pp(e)},tip=t=>{const e=$('#tip');e.innerHTML='<b>نصيحة</b>'+t;pp(e)},upd=()=>{$('#lpts').textContent=pts+' نقطة';$('#prg').textContent='اكتشفت '+found.size+' من '+RX.length+' تفاعلات'};
-const TB={},nx=()=>S[0]?S[1]?-1:1:0;
-const draw=()=>{[0,1].forEach(i=>{const e=$('#s'+i),v=S[i];e.textContent=v?RS[v][0]:i?'B':'A';e.classList.toggle('f',!!v);e.classList.toggle('act',i==nx())});Object.keys(TB).forEach(k=>TB[k].classList.toggle('pk',S.includes(k)))};
-Object.keys(RS).forEach(k=>{const b=document.createElement('button');b.className='rc';b.type='button';b.innerHTML=`<b>${RS[k][0]}</b><small>${RS[k][1]}</small>`;b.onclick=()=>{const j=S.indexOf(k);if(j>-1){S[j]=null;draw();return}const i=nx();if(i<0){res('الخانتان ممتلئتان — اضغط «تفاعل!»');return}fly(b,$('#s'+i),RS[k][0]);S[i]=k;draw();vib(15)};TB[k]=b;$('#tray').appendChild(b)});
-[0,1].forEach(i=>$('#s'+i).onclick=()=>{S[i]=null;draw()});
+
+/* مؤثرات داخل الدورق */
+const st=$('#stg'),NS='http://www.w3.org/2000/svg';
+let TM=[],IV=0,DG=null,CH=null;
+const later=(ms,f)=>TM.push(setTimeout(f,ms));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const hw=y=>y<86?20:Math.min(76,20+(y-86)*.5);
+const byId=i=>document.getElementById(i);
+function mk(par,tag,at){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);(typeof par==='string'?byId(par):par).appendChild(e);return e}
+function anim(e,k,o){if(!e.animate)return;if(still)o=Object.assign({},o,{duration:1,delay:0,iterations:1});return e.animate(k,Object.assign({fill:'both'},o))}
+const mid=(e,o)=>{e.style.transformBox='fill-box';e.style.transformOrigin=o||'center';return e};
+function grad(c){const id='rg'+c.replace(/\W/g,'');if(!byId(id)){const g=mk('fdefs','radialGradient',{id});mk(g,'stop',{offset:0,'stop-color':c,'stop-opacity':1});mk(g,'stop',{offset:1,'stop-color':c,'stop-opacity':0})}return`url(#${id})`}
+const tlp=t=>$('#tlp').textContent=t||'';
+function liquid(col,y){const q=byId('lq');if(!col){q.style.transform='translateY(100px)';return}q.style.fill=col;q.style.transform=`translateY(${(y||150)-150}px)`}
+function gas(col,op){const q=byId('gas');if(col)q.style.fill=col;q.style.opacity=col?op:0;if(DG){anim(DG,[{opacity:1},{opacity:0}],{duration:900});DG=null}}
+function reset(){TM.forEach(clearTimeout);TM=[];clearInterval(IV);['inside','above','behind'].forEach(i=>byId(i).replaceChildren());DG=null;gas(null);liquid(null);tlp('')}
+function chunk(col,x,y){const g=mk('inside','g',{}),i=mk(g,'g',{transform:`translate(${x} ${y})`}),p=mid(mk(i,'path',{d:'M-18 9L-13-9L3-15L19-5L15 11L-4 15Z',fill:col,stroke:'rgba(255,255,255,.65)','stroke-width':1.5,'stroke-linejoin':'round'}),'50% 100%');p.style.transition='fill 1.2s';return{g,p,x,y}}
+function setup(keys){
+reset();
+const it=keys.filter(Boolean).map(k=>Object.assign({k},RS[k])),lq=it.filter(x=>x.s==='liq'),gs=it.filter(x=>x.s==='gas'),so=it.filter(x=>x.s==='solid');
+if(lq.length)liquid(lq[lq.length-1].col,lq.length>1?150:170);
+if(gs.length){const m=gs.find(x=>x.k==='Cl2')||gs[0];gas(m.col,m.op);DG=mk('inside','g',{});gs.forEach(q=>{for(let i=0;i<13;i++){const y=rnd(40,lq.length?140:215),x=100+rnd(-1,1)*(hw(y)-8),c=mk(DG,'circle',{cx:x,cy:y,r:2.6,fill:q.k==='Cl2'?'#e8f78c':q.k==='O2'?'#9cc8ff':'#fff',opacity:.8});anim(c,[{transform:'translate(0,0)'},{transform:`translate(${rnd(-9,9)}px,${rnd(-12,12)}px)`}],{duration:rnd(900,1800),iterations:Infinity,direction:'alternate'})}})}
+const list=so.map((q,i)=>Object.assign({k:q.k},chunk(q.col,so.length>1?(i?128:72):100,lq.length?114:212)));
+CH={list,metal:list.find(q=>q.k==='Na'||q.k==='K')||list[0],
+fill:c=>list.forEach(q=>q.p.style.fill=c),clear:()=>list.forEach(q=>q.g.remove()),
+shrink:(s,d)=>list.forEach(q=>anim(q.p,[{transform:'scale(1)'},{transform:`scale(${s})`}],{duration:d||1600})),
+move:(y,d)=>list.forEach(q=>anim(q.g,[{transform:'translate(0,0)'},{transform:`translate(0,${y-q.y}px)`}],{duration:d||500,easing:'ease-in'}))};
+}
+function bubbles(n,o={}){const top=o.top==null?150:o.top;for(let i=0;i<n;i++){const y=o.y||rnd(188,222),x=100+rnd(-1,1)*(o.w||hw(y)-9),c=mk('inside','circle',{cx:x,cy:y,r:rnd(1.8,o.r||4.5),fill:o.ring?'none':'rgba(255,255,255,.9)',stroke:'rgba(255,255,255,.85)','stroke-width':1.2});anim(c,[{transform:'translateY(0)',opacity:0},{opacity:.95,offset:.2},{transform:`translateY(${top-y}px)`,opacity:0}],{duration:rnd(.8,1.3)*(o.v||900),delay:rnd(0,o.span||1800)})}}
+function smoke(col,n,o={}){for(let i=0;i<n;i++){const up=i%2,c=mid(mk(up?'above':'inside','circle',{cx:100+rnd(-14,14),cy:up?14:rnd(125,200),r:rnd(9,17),fill:grad(col)}));anim(c,[{transform:'translate(0,0) scale(.5)',opacity:0},{opacity:o.op||.85,offset:.25},{transform:`translate(${rnd(-34,34)}px,${up?rnd(-85,-50):rnd(-90,-30)}px) scale(${rnd(1.5,2.4)})`,opacity:0}],{duration:rnd(1400,2300),delay:(o.delay||0)+rnd(0,o.span||1300)})}}
+function glow(col,o={}){const c=mk('behind','circle',{cx:100,cy:o.y||170,r:o.r||120,fill:grad(col)}),p=o.op||.8;anim(c,[{opacity:0},{opacity:p,offset:.15},{opacity:p*.65,offset:.42},{opacity:p,offset:.62},{opacity:0}],{duration:o.d||2200,delay:o.delay||0})}
+const FL={y:['#ff7a00','#ffb521','#fff1b5'],l:['#7b3cf0','#b88bff','#f4ecff'],w:['#bcd4ff','#eaf2ff','#ffffff'],o:['#df3d08','#ff8a1e','#ffd98a']};
+function flame(c,o={}){const g=mk(o.above?'above':'inside','g',{transform:`translate(100 ${o.y||214}) scale(${o.s||1})`}),w=mk(g,'g',{});[[1,c[0],.8],[.68,c[1],.92],[.38,c[2],1]].forEach(([s,col,op],i)=>{const h=mk(w,'g',{transform:`scale(${s})`}),p=mid(mk(h,'path',{d:'M0-78C16-52 32-34 25-15C20 4-20 4-25-15C-32-34-16-52 0-78Z',fill:col,opacity:op}),'50% 100%');anim(p,[{transform:'scale(1,1) skewX(0deg)'},{transform:'scale(.86,1.18) skewX(6deg)'},{transform:'scale(1.12,.9) skewX(-5deg)'},{transform:'scale(1,1) skewX(0deg)'}],{duration:270+i*70,iterations:Infinity})});anim(w,[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.75},{opacity:0}],{duration:o.d||2400,delay:o.delay||0})}
+function crystals(n,col){for(let i=0;i<n;i++){const y=rnd(197,223),x=100+rnd(-1,1)*(hw(y)-9),s=rnd(4,7.5),r=mid(mk('inside','rect',{x:x-s/2,y:y-s/2,width:s,height:s,rx:1,fill:col,stroke:'#aab8d0','stroke-width':.8}));anim(r,[{transform:`translate(${rnd(-14,14)}px,${rnd(-125,-75)}px) rotate(0deg)`,opacity:0},{opacity:1,offset:.15},{transform:`translate(0,0) rotate(${rnd(90,300)}deg)`,opacity:1}],{duration:rnd(900,1400),delay:rnd(0,1100),easing:'cubic-bezier(.4,0,.8,1)'})}}
+function pile(col){const p=mid(mk('inside','path',{d:'M22 232C48 218 70 195 100 193C130 195 152 218 178 232Z',fill:col,stroke:'rgba(255,255,255,.4)','stroke-width':1.2}),'50% 100%');anim(p,[{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:1000,easing:'cubic-bezier(.2,.8,.2,1)'})}
+function condense(){for(let i=0;i<46;i++){const y=rnd(40,188),s=i%2?1:-1,x=100+s*(hw(y)-rnd(5,11)),d=mk('inside','ellipse',{cx:x,cy:y,rx:rnd(2,3.6),ry:rnd(2.8,5),fill:'#a9d4ff',stroke:'#fff','stroke-width':.6});anim(d,[{opacity:0,transform:'translate(0,0)'},{opacity:1,offset:.25},{opacity:1,offset:.55},{opacity:0,transform:`translate(${s*9}px,${rnd(30,60)}px)`}],{duration:rnd(1500,2400),delay:rnd(0,1000)})}}
+
 const shake=c=>{L.classList.remove('sk','big');void L.offsetWidth;L.classList.add(c);setTimeout(()=>L.classList.remove(c),950)};
 const boom=t=>{const b=$('#boom');b.textContent=t;b.classList.remove('on');void b.offsetWidth;b.classList.add('on')};
-function nextCh(){ch.t=RX[Math.random()*RX.length|0];res(`<b>التحدي ${ch.r+1} / 5</b><span>أنتج: «${ch.t[3]}»</span>`);S=[null,null];draw()}
-$('#chb').onclick=()=>{ch.on=!ch.on;$('#chb').textContent=ch.on?'إنهاء التحدي':'ابدأ التحدي';if(ch.on){ch.r=ch.sc=ch.st=0;nextCh();tip('فكّر في المنتج ثم اختر المتفاعلات.')}else res('انتهى التحدي. جرّب مزيجًا حرًّا!')};
-$('#go').onclick=()=>{const[a,b]=S;if(!a||!b){res('اختر مادتين أولًا.');vib(20);return}
-const r=RX.find(x=>(x[0]==a&&x[1]==b)||(x[0]==b&&x[1]==a)),lq=$('#lq');$('#tlp').textContent='';
-if(!r){shake('sk');boom('لا شيء!');snd('t');vib([30,40,30]);res('<b>لا يوجد تفاعل</b><span>مو كل خلطة تتفاعل!</span>');tip('التفاعل يحتاج ميلًا لتبادل الإلكترونات بين المواد.');if(ch.on)ch.st=0;S=[null,null];draw();return}
-lq.style.fill=r[8];lq.style.transform='translateY(-26px)';setTimeout(()=>lq.style.transform='',2600);
-boom(r[7]);fx(r[4],a=='K'||b=='K'?'K':'',/→.*H₂O/.test(r[2]),r[4]=='x'||(r[4]=='f'&&/O₂|Mg \+ Cl₂/.test(r[2].split('→')[0])));snd(r[4]);vib(r[4]=='x'?[60,40,120,40,60]:45);if(r[4]=='x')shake('big');else if(r[4]=='f')shake('sk');else if(r[4]=='b')shake('sk2');
-if(r[4]=='r'){let d=0;const iv=setInterval(()=>{d+=15;$('#tlp').textContent='بعد '+Math.min(d,365)+' يوم';if(d>=365)clearInterval(iv)},40)}
-tip(r[6]);
-if(ch.on){if(r[3]==ch.t[3]){ch.st++;const g=10+ch.st*2;ch.sc+=g;pts+=g;ch.r++;if(ch.r>=5){const bt=Math.max(best(),ch.sc);try{localStorage.setItem('mdk_b',bt)}catch(e){}res(`<b>انتهى التحدي!</b><span>نقاطك ${ch.sc} — أفضل نتيجة ${bt}</span>`);ch.on=0;$('#chb').textContent='ابدأ التحدي';S=[null,null];draw()}else{res(`<b>صح! ${r[2]}</b><span>+${g} نقطة</span>`);setTimeout(nextCh,1800)}}else{ch.st=0;res('<b>ليس هذا المطلوب</b><span>فكّر في المنتج وجرّب مرة ثانية.</span>');S=[null,null];draw()}sv();upd();return}
-let ex='';if(!found.has(r[2])){found.add(r[2]);pts+=5;ex=' — اكتشاف جديد +5 نقاط';sv()}
-res(`<b>${r[2]}</b><span>${r[5]}${ex}</span><em>الناتج: ${r[3]}</em>`);upd();S=[null,null];setTimeout(draw,900)};
+function explode(lil,small){
+shake(small?'sk':'big');vib(small?45:[60,40,120,40,60]);if(still)return;
+const f=$('#flask').getBoundingClientRect(),x=f.left+f.width/2,y=f.top+f.height*.62,c=lil?['#d2b6ff','#fff','#9b6bff']:['#ffb347','#ff6a00','#fff3b0'];
+flash(lil?'#e6d6ff':'#ffe6ae',small?550:850,small?.5:.8,x,y);ringfx(x,y,'#fff',700);ringfx(x,y,c[0],1000,120);
+ptc(small?55:140,{x,y,v:small?8:14,g:.25,d:.97,r:4,c,L:55});
+if(!small){ptc(40,{x,y,v:6,g:-.06,d:.97,r:22,c:lil?['rgba(150,100,255,.5)','rgba(215,190,255,.45)']:['rgba(255,140,40,.55)','rgba(255,220,120,.5)'],L:50,grow:1.2});ptc(28,{x,y,v:4,g:-.04,d:.98,r:24,c:['rgba(40,40,46,.5)','rgba(70,70,76,.45)'],L:90,grow:1.5});fire(lil)}
+}
+
+const FX={
+water(r){gas(null);condense();later(600,()=>{boom(r.say);liquid(RS.H2O.col,210)});later(1400,()=>liquid(RS.H2O.col,182));later(2300,()=>{liquid(RS.H2O.col,156);tlp('الناتج: ماء فقط 💧')});vib(30);if(!still)later(450,()=>{const f=$('#flask').getBoundingClientRect();splash(f.left+f.width/2,f.top+f.height*.6)})},
+uv(r){tlp('ضوء فوق بنفسجي ☀️');glow('#9d6bff',{y:120,r:135,d:1300,op:.95});later(1100,()=>{boom(r.say);explode(false,true);gas('#ffffff',.14);smoke('#e8eef7',16);tlp('الناتج: غاز HCl لا لون له')})},
+boom(r){const m=CH.metal;liquid(r.liq||'#4d8fe8',150);tlp('يفور ويجري على السطح…');
+anim(m.g,[[100,0],[100,.2],[64,.4],[134,.6],[78,.8],[108,1]].map(([x,o],i)=>({transform:i?`translate(${x-m.x}px,${146-m.y}px)`:'translate(0,0)',offset:o})),{duration:1300,easing:'linear'});
+bubbles(34,{span:900});if(r.lil)flame(FL.l,{y:150,s:.45,d:1300,delay:300,above:1});
+later(1300,()=>{CH.clear();boom(r.say);explode(r.lil);flame(r.lil?FL.l:FL.y,{y:150,s:1.2,d:2600,above:1});glow(r.lil?'#a06cff':'#ff9a1f',{y:140,r:140,d:2600});bubbles(28,{span:1600});smoke('#ffffff',18,{delay:250});tlp('غاز الهيدروجين يشتعل 🔥')})},
+heat(r){tlp(r.hl||'تسخين 🔥');glow('#ff5a1f',{y:228,r:105,d:3000,op:.95});later(150,()=>CH.fill('#ff6a2a'));
+later(1700,()=>{boom(r.say);if(r.solid){CH.clear();pile(r.solid);gas(null);tlp(r.out||'تكوّنت مادة صلبة جديدة')}else{CH.fill('#2a2c31');CH.shrink(.35);gas('#dbe9ff',.14);bubbles(22,{y:205,top:30,span:900,r:6,ring:1,v:1300});tlp(r.out)}})},
+burn(r){const f=FL[r.flame];tlp('إشعال 🔥');CH.fill('#ff7a2a');glow('#ff7a1f',{y:210,d:800,op:.6});
+later(600,()=>{boom(r.say);flame(f,{s:1.1,d:2800});glow(f[1],{y:180,r:140,d:2800});gas(null);smoke('#ffffff',16,{delay:250});CH.fill(f[1]);shake('sk');vib(45)});
+later(2000,()=>{CH.clear();pile(r.solid);tlp('تكوّنت مادة صلبة جديدة')})},
+bright(r){FX.burn(r);later(600,()=>{glow('#ffffff',{y:200,r:185,d:2600,op:1});if(!still){const f=$('#flask').getBoundingClientRect();flash('#ffffff',1500,.5,f.left+f.width/2,f.top+f.height*.7)}})},
+salt(r){const f=FL[r.flame];tlp('الفلز مسخّن 🔥');CH.fill(f[1]);
+later(500,()=>{flame(f,{s:.8,d:2300});glow(f[1],{y:188,r:110,d:2500,op:.7});smoke('#ffffff',22,{delay:200,span:1500})});
+later(1000,()=>{crystals(48,'#ffffff');gas(null)});
+later(2100,()=>{CH.clear();pile('#eef1f7');crystals(14,'#ffffff');boom(r.say);tlp('تكوّن ملح أبيض');vib(25)})},
+brown(r){tlp('حديد محمّى 🔥');CH.fill('#ff6a2a');glow('#ff6a1f',{y:212,d:2800});
+later(500,()=>{gas('#8f4523',.45);smoke('#b0602f',28,{span:1800,op:.95});flame(FL.o,{s:.6,d:1800})});
+later(2100,()=>{CH.clear();pile('#4c2616');boom(r.say);tlp('دخان بني محمر');shake('sk')})},
+rust(r){let d=0;boom(r.say);IV=setInterval(()=>{d++;tlp('بعد '+d+' يوم');if(d>=30)clearInterval(IV)},110);
+later(700,()=>CH.fill('#8b6150'));later(2000,()=>CH.fill('#a0481f'));
+for(let i=0;i<30;i++){const c=mk('inside','circle',{cx:100+rnd(-26,26),cy:212+rnd(-16,14),r:rnd(1.5,4),fill:['#b4531f','#8c3a14','#c8702f'][i%3]});anim(c,[{opacity:0},{opacity:1}],{duration:500,delay:600+rnd(0,2400)})}},
+ember(r){tlp('إشعال 🔥');CH.fill('#ff5a14');glow('#ff6a14',{y:214,r:105,d:3600,op:.95});boom(r.say);
+later(300,()=>{CH.shrink(.45,3000);bubbles(26,{y:196,top:-40,w:20,span:2200,v:1500,r:7,ring:1});gas(null)});
+later(2600,()=>{CH.fill('#7a2410');tlp('غاز CO₂ لا لون له')})},
+solution(r){liquid(RS[r.a==='Cl2'?r.b:r.a].col,152);gas(RS.Cl2.col,RS.Cl2.op);tlp('الكلور يذوب…');
+later(250,()=>bubbles(24,{span:1500}));later(700,()=>{gas(RS.Cl2.col,r.keep);liquid(r.liq,144)});later(1900,()=>{boom(r.say);tlp(r.out)})},
+fizz(r){const from=RS[r.b==='H2O'||r.b==='HCl'?r.b:r.a].col;liquid(from,138);CH.move(212,600);
+if(r.warm)glow('#ff9a3a',{y:200,d:3600,op:.55,delay:700});
+later(500,()=>{boom(r.say);bubbles(r.bn,{y:206,top:140,w:26,span:r.span,v:r.speed,r:r.bn<10?3:5});tlp(r.out);if(r.liq)liquid(r.liq,136);vib(20)});
+if(r.shrink<1)later(700,()=>CH.shrink(r.shrink,3200))},
+steam(r){liquid(null);CH.move(212,500);tlp('حرارة عالية + بخار ماء ♨️');smoke('#dfeafb',22,{span:2200});glow('#ff4a10',{y:228,r:108,d:3600,op:.95});CH.fill('#ff5a1f');
+later(900,()=>bubbles(26,{y:200,top:-10,span:1700,r:6,ring:1,v:1300}));
+later(2300,()=>{boom(r.say);if(r.solid){CH.clear();pile(r.solid)}else{CH.fill('#1d1f23');CH.shrink(.45)}tlp(r.out)})},
+neutral(r){liquid(RS.HCl.col,166);later(150,()=>liquid('#a5b5e4',136));
+for(let i=0;i<22;i++){const rx=rnd(10,48),y=rnd(168,218),c=mk('inside','circle',{cx:100,cy:y,r:rnd(1.5,3.5),fill:i%2?'#fff':'#dfe6ff'}),k=[];for(let j=0;j<=8;j++){const a=j*.785+i;k.push({transform:`translate(${Math.cos(a)*rx}px,${Math.sin(a)*8}px)`,opacity:j&&j<8?.9:0})}anim(c,k,{duration:rnd(1500,2300),delay:rnd(0,500)})}
+glow('#ff9a3a',{y:195,d:2800,op:.6,delay:500});tlp('🌡️ المحلول يسخن');later(1200,()=>{boom(r.say);tlp('🌡️ ارتفعت الحرارة والملح ذائب')})},
+dilute(r){const o=r.a==='H2O'?r.b:r.a;liquid(RS[o].col,172);later(300,()=>{bubbles(7,{top:132});liquid(r.liq,128)});later(1300,()=>{boom(r.say);tlp('محلول أخف تركيزًا')})},
+alloy(r){tlp('الفلزان يتلامسان…');CH.list.forEach(q=>anim(q.g,[{transform:'translate(0,0)'},{transform:`translate(${100-q.x}px,0)`}],{duration:1000}));
+later(1100,()=>{CH.clear();liquid('#c6ccd8',196);glow('#e8eef8',{y:210,d:1800,op:.6});boom(r.say);tlp('سائل فضي في حرارة الغرفة')})},
+none(){const f=byId('flask');if(f.animate&&!still)f.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(7px)'},{transform:'translateX(0)'}],{duration:420});boom('لا تفاعل');tlp('بقيت المادتان كما هما');vib([30,40,30])}
+};
+
+const fly=(a0,to,txt)=>{if(still||!a0.animate)return;const a=a0.getBoundingClientRect(),b=to.getBoundingClientRect(),e=document.createElement('div'),dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;e.className='fly';e.textContent=txt;e.style.left=a.left+a.width/2+'px';e.style.top=a.top+a.height/2+'px';document.body.appendChild(e);e.animate([{transform:'translate(-50%,-50%) scale(1)'},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.2)`}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'}).onfinish=()=>e.remove()};
+
+/* الواجهة */
+const TIPS=['احفظ العناصر بعائلاتها: كل عمود في الجدول له طباع واحدة.','المعادلة لازم تتوازن: عدد الذرات قبل التفاعل = بعده.','الإلكترونات الخارجية هي اللي تحدد سلوك العنصر.','ابدأ أي مسألة بكتابة المعطيات والمطلوب.','لا تسأل «وش حصل» فقط، اسأل «ليش حصل».','راجع الدرس بعد 24 ساعة؛ التكرار المتباعد يثبّت المعلومة.','اشرح الدرس لزميلك: إذا قدرت تشرحه فأنت فاهمه.'];
+const SAFE='السلامة أولًا: لا تجرّب الفلزات القلوية مع الماء إلا بإشراف معلمك وفي المختبر.';
+const CHEM=Object.keys(RXN).filter(k=>RXN[k].k==='chem');
+let S=[null,null],found=new Set(),pts=0,ch={on:0,r:0,sc:0,st:0,t:null},chT=0,RT=0;
+try{pts=+localStorage.getItem('mdk_p')||0;const nw=localStorage.getItem('mdk_r');
+if(nw)found=new Set(JSON.parse(nw));else JSON.parse(localStorage.getItem('mdk_f')||'[]').forEach(q=>{const k=CHEM.find(c=>RXN[c].eq===q);if(k)found.add(k)})}catch(e){}
+found=new Set([...found].filter(k=>CHEM.includes(k)));
+const sv=()=>{try{localStorage.setItem('mdk_r',JSON.stringify([...found]));localStorage.setItem('mdk_p',pts)}catch(e){}};
+const best=()=>{try{return+localStorage.getItem('mdk_b')||0}catch(e){return 0}};
+/* يعزل الصيغ اللاتينية داخل النص العربي حتى لا تنقلب */
+const bd=t=>String(t).replace(/pH = \d+|\d+°C|[A-Z](?:[A-Za-z0-9₀-₉·⁺⁻²³]|\([A-Za-z0-9₀-₉]+\)[₀-₉]*)*/g,m=>`<bdi dir="ltr">${m}</bdi>`);
+const pp=e=>{e.classList.remove('pp');void e.offsetWidth;e.classList.add('pp')},res=h=>{const e=$('#res');e.innerHTML=h;pp(e)},tip=(t,h)=>{const e=$('#tip');e.hidden=!t;if(t){e.innerHTML=`<b>${h||'نصيحة'}</b>${bd(t)}`;pp(e)}},upd=()=>{$('#lpts').textContent=pts+' نقطة';$('#prg').textContent=`اكتشفت ${found.size} من ${CHEM.length} تفاعلًا كيميائيًا`;$('#pbar').style.width=found.size/CHEM.length*100+'%'};
+const TB={},nx=()=>S[0]?S[1]?-1:1:0;
+const draw=()=>{[0,1].forEach(i=>{const e=$('#s'+i),v=S[i];e.textContent=v?RS[v].f:i?'B':'A';e.classList.toggle('f',!!v);e.classList.toggle('act',i===nx())});Object.keys(TB).forEach(k=>TB[k].classList.toggle('pk',S.includes(k)))};
+Object.keys(RS).forEach(k=>{const b=document.createElement('button');b.className='rc';b.type='button';b.innerHTML=`<b>${RS[k].f}</b><small>${RS[k].n}</small>`;b.onclick=()=>{const j=S.indexOf(k);if(j>-1)S[j]=null;else{const i=nx();if(i<0){res('الخانتان ممتلئتان — اضغط «تفاعل!»');return}fly(b,$('#s'+i),RS[k].f);S[i]=k}draw();setup(S);vib(15)};TB[k]=b;$('#tray').appendChild(b)});
+[0,1].forEach(i=>$('#s'+i).onclick=()=>{S[i]=null;draw();setup(S)});
+const KIND={chem:'تفاعل كيميائي',phys:'تغيّر فيزيائي',none:'لا يوجد تفاعل'};
+function card(r,a,b,extra){
+const chips=[`<span class="kd ${r.k}">${KIND[r.k]}</span>`,r.t&&`<span class="kd tp">${r.t}</span>`,r.e&&`<span class="kd ${r.e}">${r.e==='exo'?'طارد للحرارة':'ماص للحرارة'}</span>`,extra&&`<span class="kd new">${extra}</span>`].filter(Boolean).join('');
+const row=(t,v)=>v?`<div><dt>${t}</dt><dd>${bd(v)}</dd></div>`:'';
+return`<div class="rh">${chips}</div>${r.eq?`<b>${r.eq}</b>`:''}<h4>${r.k==='none'?`${RS[a].full} + ${bd(RS[b].full)}`:bd(r.name)}</h4><dl>${row('الشرط',r.c)}${row('وش تشوف',r.s)}${row(r.k==='none'?'السبب':'ليش',r.w)}${r.alt?`<div><dt>معادلة مرتبطة</dt><dd><bdi dir="ltr">${r.alt}</bdi></dd></div>`:''}</dl>`}
+function banner(msg){const e=$('#chl');e.hidden=!ch.on&&!msg;e.innerHTML=msg||(ch.on?`التحدي ${ch.r+1} / 5 — أنتج: ${bd(PN[ch.t])}`:'')}
+function nextCh(){const g=Object.keys(PN);let t;do t=g[Math.random()*g.length|0];while(t===ch.t);ch.t=t;ch.wait=0;banner()}
+function endCh(){clearTimeout(chT);clearTimeout(RT);ch.on=0;$('#chb').textContent='ابدأ التحدي'}
+$('#chb').onclick=()=>{if(ch.on){endCh();banner();res('انتهى التحدي. جرّب أي مزيج!');return}ch={on:1,r:0,sc:0,st:0,t:null};$('#chb').textContent='إنهاء التحدي';S=[null,null];draw();reset();nextCh();res('فكّر في الناتج المطلوب، ثم اختر المتفاعلين.');tip('')};
+$('#go').onclick=()=>{
+const[a,b]=S;if(!a||!b){res('اختر مادتين أولًا.');vib(20);return}
+const k=key(a,b),r=RXN[k];setup(S);S=[null,null];
+let extra='';
+if(r.k==='chem'&&!found.has(k)){found.add(k);pts+=5;extra='اكتشاف جديد +5';}
+let win=null;
+if(ch.on&&!ch.wait){
+if(r.k==='chem'&&r.p.includes(ch.t)&&a!==ch.t&&b!==ch.t){ch.st++;const g=10+ch.st*2;ch.sc+=g;pts+=g;ch.r++;ch.wait=1;win=true;extra=`إجابة صحيحة +${g}`}else{ch.st=0;win=false}}
+sv();upd();
+FX[r.fx](r);
+if(innerWidth<=800)st.scrollIntoView({block:'start',behavior:still?'auto':'smooth'});
+res('<span class="wait">جارٍ التفاعل…</span>');tip('');
+later(250,draw);
+clearTimeout(RT);RT=setTimeout(()=>{res(card(r,a,b,extra));tip(r.n,r.k==='none'?'للفائدة':'معلومة')},800);
+if(win===true){if(ch.r>=5){const bt=Math.max(best(),ch.sc);try{localStorage.setItem('mdk_b',bt)}catch(e){}const sc=ch.sc;endCh();banner(`أنهيت التحدي! 🏆 نقاطك ${sc} — أفضل نتيجة ${bt}`)}else{banner('صح! ✅ التالي بعد لحظات…');chT=setTimeout(nextCh,4200)}}
+else if(win===false){banner('ليس هذا المطلوب، جرّب مرة ثانية');chT=setTimeout(()=>{if(ch.on)banner()},2600)}
+};
 /* النصائح */
 const tg=$('#tpg');tg.innerHTML=`<div class="tipc sf"><b>!</b>${SAFE}</div>`+TIPS.map((t,i)=>`<div class="tipc"><b>${i+1}</b>${t}</div>`).join('');
-$('#rt').onclick=()=>{const c=$$('.tipc:not(.sf)');c.forEach(x=>x.classList.remove('hl'));const e=c[Math.random()*c.length|0];e.classList.add('hl');e.scrollIntoView({block:'center',behavior:'smooth'});vib(15);snd('t')};
-tip(TIPS[Math.random()*TIPS.length|0]);upd();draw();
+$('#rt').onclick=()=>{const c=$$('.tipc:not(.sf)');c.forEach(x=>x.classList.remove('hl'));const e=c[Math.random()*c.length|0];e.classList.add('hl');e.scrollIntoView({block:'center',behavior:'smooth'});vib(15)};
+tip('هذي محاكاة تعليمية: لا تجرّب أي تفاعل بدون معلمك.','تنبيه');upd();draw();
 })();
 
 /* ===== اختبر نفسك + توهج أزرار المختبر ===== */
@@ -1119,36 +1419,54 @@ const me=document.createElement('button');me.type='button';me.className='me';me.
 const paint=(el,p)=>{el.style.backgroundColor=p.color||COLORS[0];el.style.backgroundImage=p.photo?`url("${p.photo}")`:'';el.textContent=p.photo?'':(p.emoji||(p.fullName||'م').trim()[0])};
 function drawMe(){
   if(profile){me.className='me in';me.innerHTML='<i class="av"></i><span></span>';paint(me.firstChild,profile);me.lastChild.textContent=profile.fullName.split(' ')[0];me.setAttribute('aria-label','حسابي')}
-  else{me.className='me';me.innerHTML='<span>دخول</span>';me.removeAttribute('aria-label')}
+  else{me.className='me';me.innerHTML='<span><b>تسجيل الدخول</b><small>أو إنشاء حساب</small></span>';me.setAttribute('aria-label','تسجيل الدخول أو إنشاء حساب')}
 }
 me.onclick=()=>{setMenu(false);if(profile)openAccount();else open_(user?current||'verify':'login')};
 
-/* بطاقة التسجيل السريع */
-const form=$('#madarekForm'),hint=document.createElement('button'),quick=document.createElement('div');
-hint.type='button';hint.id='joinHint';hint.textContent='⚡ سوّ حساب مرة وحدة وسجّل بعدها بضغطة';hint.onclick=()=>open_(user?current||'verify':'signup');
-quick.className='quick';quick.hidden=true;form.before(hint,quick);
+/* نموذج التسجيل يبقى كما هو؛ وصاحب الحساب تتعبّى بياناته تلقائيًا */
+const form=$('#madarekForm'),strip=document.createElement('div'),offer=document.createElement('div');
+strip.id='meStrip';strip.hidden=true;form.before(strip);
+offer.id='fast';offer.hidden=true;$('#step2 .acts').after(offer);
 const eventNow=()=>$('#courseTitle').textContent.replace(/\s+/g,' ').trim();
-function drawQuick(){
-  hint.hidden=!!profile;form.hidden=!!profile;quick.hidden=!profile;if(!profile)return;
-  const has=profile.ticket&&profile.ticketFor===eventNow(),closed=$('#submitBtn').textContent.includes('غير متاح');
-  quick.innerHTML=`<i class="av"></i><h4></h4><p></p><button class="btn b-blue" type="button" id="qReg">${has?'عرض تذكرتي':closed?'التسجيل غير متاح حاليًا':'سجّلني بضغطة'}</button><p class="st" role="status"></p>`;
-  paint(quick.querySelector('.av'),profile);quick.querySelector('h4').textContent=profile.fullName;quick.querySelector('p').textContent=profile.grade+' · الفصل '+profile.classSection;
-  const b=quick.querySelector('#qReg'),st=quick.querySelector('.st');b.disabled=closed&&!has;
-  b.onclick=async()=>{
-    if(has)return openTicket();
-    b.disabled=true;b.textContent='جارٍ التسجيل...';
-    try{
-      const r=await api('registerStudent',{fullName:profile.fullName,grade:profile.grade,classSection:profile.classSection,schoolConfirmation:true});
-      if(!r.ok||!r.ticket)throw new Error(r.message||'تعذر إكمال التسجيل.');
-      showTicket(r.ticket);confetti();
-      try{await save({ticket:JSON.parse(JSON.stringify(r.ticket)),ticketFor:eventNow()})}catch(e){console.error(e)}
-      api('getSiteData').then(u=>seats(u.registration)).catch(console.error);drawQuick();
-    }catch(x){st.textContent=errMsg(x,'حدث خطأ أثناء التسجيل. حاول مرة أخرى.');b.disabled=false;b.textContent='سجّلني بضغطة'}
-  };
+const norm=n=>cleanName(String(n||'')).trim();
+const last={get(){try{return JSON.parse(localStorage.getItem('mdk_last'))}catch(e){return null}},set(v){try{localStorage.setItem('mdk_last',JSON.stringify(v))}catch(e){}},clear(){try{localStorage.removeItem('mdk_last')}catch(e){}}};
+function fillForm(force){
+  if(!profile)return;const f=form.elements;
+  ['fullName','grade','classSection'].forEach(n=>{if(force||!f[n].value)f[n].value=profile[n]});
+  f.schoolConfirmation.checked=true;
 }
-function openTicket(){acc.close();showTicket(profile.ticket);$('#ticketModal').classList.add('done')}
+function drawQuick(){
+  strip.hidden=!profile;if(!profile)return;
+  const has=profile.ticket&&profile.ticketFor===eventNow();
+  strip.innerHTML=`<i class="av"></i><p></p>${has?'<button type="button" class="link">عرض تذكرتي</button>':''}`;
+  paint(strip.querySelector('.av'),profile);
+  strip.querySelector('p').textContent=`هلا ${profile.fullName.split(' ')[0]}، بياناتك معبّاة من حسابك.`;
+  if(has)strip.querySelector('button').onclick=openTicket;
+}
+function openTicket(){
+  const go=()=>{showTicket(profile.ticket);$('#ticketModal').classList.add('done');prepare()};
+  const d=[acc,dlg].find(x=>x.open);if(d){d.addEventListener('close',go,{once:true});d.close()}else go();
+}
+/* يربط آخر تذكرة استلمها الطالب بحسابه إذا كان الاسم نفسه */
+async function claim(){
+  const l=last.get();if(!profile||!l||norm(l.data.fullName)!==norm(profile.fullName))return;
+  try{await save({ticket:l.ticket,ticketFor:l.ticketFor});last.clear()}catch(e){console.error(e)}
+}
+function showOffer(data){
+  const mid=!!user;
+  offer.innerHTML=`<h4>⚡ تبغى تسجّل أسرع المرة الجاية؟</h4><p>${mid?'باقي خطوة وتكمّل حسابك.':'سجّل دخولك، وبياناتك تتعبّى تلقائيًا وتذكرتك تنحفظ في حسابك.'}</p><div class="acts">${mid?'<button class="btn b-blue" type="button" data-f="verify">كمّل إنشاء الحساب</button>':'<button class="btn b-blue" type="button" data-f="login">تسجيل الدخول</button><button class="btn b-line" type="button" data-f="signup">إنشاء حساب</button>'}</div>`;
+  offer.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
+    store.set({...store.get(),fullName:norm(data.fullName),grade:data.grade,classSection:digits(String(data.classSection||''))});
+    const m=$('#ticketModal');m.addEventListener('close',()=>open_(user?current||'verify':b.dataset.f),{once:true});m.close();
+  });
+  offer.hidden=false;
+}
+document.addEventListener('mdk:registered',async e=>{
+  if(!READY)return;const{ticket,data}=e.detail,rec={ticket:JSON.parse(JSON.stringify(ticket)),ticketFor:eventNow(),data};
+  last.set(rec);
+  if(profile){fillForm(true);await claim()}else showOffer(data);
+});
 new MutationObserver(()=>{if(profile)drawQuick()}).observe($('#courseTitle'),{childList:true,subtree:true});
-new MutationObserver(()=>{if(profile)drawQuick()}).observe($('#submitBtn'),{childList:true,attributes:true,attributeFilter:['disabled']});
 
 /* الشخصية والمؤثرات */
 const say=t=>{const s=$('#say');s.textContent=t;s.classList.remove('pp');void s.offsetWidth;s.classList.add('pp')};
@@ -1166,17 +1484,17 @@ const fClass=p=>`<div class="two"><label>الصف<select name="grade" required><
 const fSchool='<label class="chk"><input type="checkbox" name="school" required>أؤكد أنني طالب في ثانوية أم القرى بجدة.</label>';
 const fMail=v=>`<label>البريد الإلكتروني<input name="email" type="email" autocomplete="email" placeholder="name@gmail.com" required value="${esc(v||'')}"></label>`;
 const fPass=(l,ac)=>`<label class="pw">${l}<input name="password" type="password" autocomplete="${ac}" minlength="8" required><button type="button" data-eye>إظهار</button></label>`;
-const social='<div class="soc"><button class="btn" type="button" data-with="google"><b>G</b>المتابعة بقوقل</button><button class="btn" type="button" data-with="microsoft"><b>⊞</b>المتابعة بمايكروسوفت</button></div><div class="or">أو بالإيميل</div>';
+const social='<div class="soc"><button class="btn" type="button" data-with="google"><img src="/google.svg" alt="" onerror="this.remove()">المتابعة بقوقل</button><button class="btn" type="button" data-with="microsoft"><img src="/microsoft.svg" alt="" onerror="this.remove()">المتابعة بمايكروسوفت</button></div><div class="or">أو بالإيميل</div>';
 const VIEWS={
- login:{step:0,say:'هلا والله! نوّرت مدارك',html:()=>`<h3>أهلًا برجعتك 👋</h3><p class="sub">ادخل وكل بياناتك محفوظة.</p>${social}<form>${fMail()}${fPass('كلمة المرور','current-password')}<button class="btn b-blue">دخول</button></form><div class="swt"><button class="link" type="button" data-go="signup">حساب جديد</button><button class="link" type="button" data-go="forgot">نسيت كلمة المرور</button></div>`,
+ login:{step:0,say:'هلا والله! نوّرت مدارك',html:()=>`<h3>أهلًا برجعتك 👋</h3><p class="sub">ادخل وكل بياناتك محفوظة.</p>${social}<form>${fMail()}${fPass('كلمة المرور','current-password')}<button class="btn b-blue">تسجيل الدخول</button></form><div class="swt"><button class="link" type="button" data-go="signup">ما عندك حساب؟ إنشاء حساب</button><button class="link" type="button" data-go="forgot">نسيت كلمة المرور</button></div>`,
   submit:async d=>{await A.signInWithEmailAndPassword(auth,d.email,d.password);await route()}},
- signup:{step:1,say:'يلا نسوي لك حساب',html:()=>{const p=store.get();return`<h3>حساب جديد ✨</h3><p class="sub">تعبّي بياناتك مرة وحدة بس.</p>${social}<form>${fName(p.fullName)}${fMail(p.email)}${fClass(p)}${fSchool}<button class="btn b-blue">أرسل رابط التحقق</button></form><div class="swt"><button class="link" type="button" data-go="login">عندي حساب</button></div>`},
+ signup:{step:1,say:'يلا نسوي لك حساب',html:()=>{const p=store.get();return`<h3>حساب جديد ✨</h3><p class="sub">تعبّي بياناتك مرة وحدة بس.</p>${social}<form>${fName(p.fullName)}${fMail(p.email)}${fClass(p)}${fSchool}<button class="btn b-blue">أرسل رابط التحقق</button></form><div class="swt"><button class="link" type="button" data-go="login">عندك حساب؟ تسجيل الدخول</button></div>`},
   submit:async d=>{
    checkInfo(d);if(!mailOk(d.email))throw{m:'استخدم إيميل Gmail أو Outlook أو Hotmail أو Yahoo أو iCloud.'};
    store.set({fullName:d.fullName,email:d.email,grade:d.grade,classSection:d.classSection});
    const tmp=[...crypto.getRandomValues(new Uint32Array(6))].map(n=>n.toString(36)).join('')+'Aa1!';
    const c=await A.createUserWithEmailAndPassword(auth,d.email,tmp);user=c.user;await sendCheck();show('verify')}},
- forgot:{step:0,say:'ولا يهمك، نرجّعها لك',html:()=>`<h3>استعادة كلمة المرور</h3><p class="sub">نرسل لك رابطًا على إيميلك.</p><form>${fMail(user&&user.email)}<button class="btn b-blue">أرسل الرابط</button></form><div class="swt"><button class="link" type="button" data-go="login">رجوع للدخول</button></div>`,
+ forgot:{step:0,say:'ولا يهمك، نرجّعها لك',html:()=>`<h3>استعادة كلمة المرور</h3><p class="sub">نرسل لك رابطًا على إيميلك.</p><form>${fMail(user&&user.email)}<button class="btn b-blue">أرسل الرابط</button></form><div class="swt"><button class="link" type="button" data-go="login">رجوع لتسجيل الدخول</button></div>`,
   submit:async d=>{await A.sendPasswordResetEmail(auth,d.email);good('إذا كان الإيميل مسجلًا فبيوصلك الرابط. شيّك البريد غير المرغوب.')}},
  verify:{step:2,say:'أرسلت لك رسالة 📬',html:()=>`<div class="mail">📩</div><h3>أكّد إيميلك</h3><p class="sub">افتح الرسالة المرسلة إلى <b dir="ltr">${esc(user.email)}</b> واضغط الرابط، ثم ارجع هنا. شيّك البريد غير المرغوب (Spam).</p><form><button class="btn b-blue">أكّدت إيميلي</button></form><div class="swt"><button class="link" type="button" data-act="resend">إعادة الإرسال</button><button class="link" type="button" data-act="out">تغيير الإيميل</button></div>`,
   enter:()=>{poll=setInterval(()=>checkVerified(true),4000)},submit:async()=>{if(!await checkVerified())throw{m:'لسه ما تأكد الإيميل. اضغط الرابط اللي وصلك.'}}},
@@ -1188,7 +1506,7 @@ const VIEWS={
    const p=store.get();if(p.email===user.email.toLowerCase()&&nameOk(p.fullName||'')){await create(p);done()}else show('profile')}},
  profile:{step:3,say:'آخر خطوة!',html:()=>{const p=store.get(),n=p.fullName||(user.displayName&&AR.test(user.displayName)?user.displayName:'');return`<h3>عرّفنا عليك</h3><p class="sub" dir="ltr">${esc(user.email)}</p><form>${fName(n)}${fClass(p)}${fSchool}<button class="btn b-blue">إنشاء الحساب</button></form><div class="swt"><button class="link" type="button" data-act="out">خروج</button></div>`},
   submit:async d=>{checkInfo(d);await create(d);done()}},
- done:{step:4,say:'يا سلام! صرت من أهل مدارك 🎉',html:()=>`<h3>حسابك جاهز 🎉</h3><p class="sub">من اليوم تسجّل في اللقاءات بضغطة.</p><button class="btn b-blue" type="button" data-act="join">سجّلني في اللقاء</button><button class="btn b-line" type="button" data-act="edit">اختر صورتك</button>`},
+ done:{step:4,say:'يا سلام! صرت من أهل مدارك 🎉',html:()=>{const has=profile&&profile.ticket;return`<h3>حسابك جاهز 🎉</h3><p class="sub">${has?'وتذكرتك انحفظت فيه.':'المرة الجاية بياناتك تتعبّى تلقائيًا.'}</p><button class="btn b-blue" type="button" data-act="${has?'ticket':'join'}">${has?'عرض تذكرتي':'روح لنموذج التسجيل'}</button><button class="btn b-line" type="button" data-act="edit">اختر صورتك</button>`}},
  off:{step:0,say:'قريبًا!',html:()=>'<h3>الحسابات قريبًا</h3><p class="sub">لم يتم ربط خدمة الحسابات بعد. تقدر تسجّل في اللقاء من نموذج التسجيل.</p>'}
 };
 function checkInfo(d){if(!nameOk(d.fullName))throw{m:'اكتب اسمك بالعربية، الاسم الأول واسم العائلة على الأقل.'};if(!GRADES.includes(d.grade))throw{m:'اختر الصف.'};if(!d.classSection)throw{m:'اكتب رقم الشعبة بالأرقام.'};if(!d.school)throw{m:'لازم تأكد أنك طالب في المدرسة.'}}
@@ -1209,6 +1527,7 @@ function show(name){
     resend:()=>act(b,async()=>{await sendCheck();good('أرسلنا الرسالة مرة ثانية.')}),
     out:()=>act(b,async()=>{await A.signOut(auth);user=profile=null;show('signup')}),
     join:()=>{dlg.close();$('#join').scrollIntoView()},
+    ticket:()=>openTicket(),
     edit:()=>{dlg.close();openAccount()}
   })[b.dataset.act]());
   if(v.enter)v.enter();
@@ -1235,17 +1554,17 @@ async function withProvider(kind){
 }
 const trusted=u=>u.emailVerified||u.providerData.some(p=>p.providerId==='google.com'||p.providerId==='microsoft.com');
 const ref=()=>F.doc(db,'users',user.uid);
-async function load(){const s=await F.getDoc(ref());profile=s.exists()?s.data():null;drawMe();drawQuick()}
+async function load(){const s=await F.getDoc(ref());profile=s.exists()?s.data():null;drawMe();fillForm();drawQuick()}
 async function route(){
   user=auth.currentUser;if(!user)return;
   if(!trusted(user)){if(dlg.open)show('verify');else current='verify';return}
   await load();
-  if(profile){store.clear();if(dlg.open){buddy.classList.add('joy');say('هلا '+profile.fullName.split(' ')[0]+'! 🎉');confetti();view.innerHTML='<div class="view"><h3>تم الدخول ✅</h3></div>';$('#dots').innerHTML='';setTimeout(()=>dlg.close(),1600)}return}
+  if(profile){await claim();store.clear();if(dlg.open){buddy.classList.add('joy');say('هلا '+profile.fullName.split(' ')[0]+'! 🎉');confetti();view.innerHTML='<div class="view"><h3>تم الدخول ✅</h3></div>';$('#dots').innerHTML='';setTimeout(()=>dlg.close(),1600)}return}
   const next=user.providerData.some(p=>p.providerId!=='password')?'profile':'password';current=next;if(dlg.open)show(next);
 }
 async function create(d){
   const p={fullName:d.fullName,grade:d.grade,classSection:d.classSection,email:user.email,schoolConfirmation:true,emoji:EMOJI[0],color:COLORS[0],photo:''};
-  await user.getIdToken(true);await F.setDoc(ref(),p);profile=p;store.clear();drawMe();drawQuick();
+  await user.getIdToken(true);await F.setDoc(ref(),p);profile=p;store.clear();await claim();drawMe();fillForm();drawQuick();
 }
 async function save(patch){await F.setDoc(ref(),patch,{merge:true});Object.assign(profile,patch);drawMe();drawQuick()}
 function done(){show('done');buddy.classList.add('joy');confetti()}
@@ -1265,11 +1584,11 @@ function openAccount(){
   box.querySelectorAll('#col button').forEach(b=>b.onclick=()=>{d.color=b.dataset.v;prev()});
   q('#pic').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=192;const s=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,192,192);d.photo=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(u);prev();msg('اضغط «حفظ التغييرات» لتثبيت الصورة.',1)};im.onerror=()=>msg('تعذر قراءة الصورة. جرّب صورة JPG أو PNG.');im.src=u};
   arabicOnly(q('#accForm [name=fullName]'));q('#accForm [name=classSection]').oninput=e=>e.target.value=digits(e.target.value);
-  q('#accForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));v.fullName=cleanName(v.fullName).trim();v.classSection=digits(v.classSection);try{checkInfo({...v,school:1});await save({...v,...d});msg('تم الحفظ ✅',1);confetti()}catch(x){console.error(x);msg(x.m||explain(x))}};
+  q('#accForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));v.fullName=cleanName(v.fullName).trim();v.classSection=digits(v.classSection);try{checkInfo({...v,school:1});await save({...v,...d});fillForm(true);msg('تم الحفظ ✅',1);confetti()}catch(x){console.error(x);msg(x.m||explain(x))}};
   if(hasPw){q('#pwForm [data-eye]').onclick=e=>{const i=e.target.previousElementSibling,s=i.type==='password';i.type=s?'text':'password';e.target.textContent=s?'إخفاء':'إظهار'};
     q('#pwForm').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(!/[A-Za-z]/.test(v.password)||!/\d/.test(v.password)||v.password.length<8)return msg('٨ خانات على الأقل، فيها حروف وأرقام.');try{await A.reauthenticateWithCredential(user,A.EmailAuthProvider.credential(user.email,v.old));await A.updatePassword(user,v.password);e.target.reset();msg('تغيرت كلمة المرور ✅',1)}catch(x){msg(explain(x))}}}
   if(q('#myT'))q('#myT').onclick=openTicket;
-  q('#out').onclick=async()=>{await A.signOut(auth);store.clear();user=profile=null;current='';acc.close();drawMe();drawQuick()};
+  q('#out').onclick=async()=>{await A.signOut(auth);store.clear();last.clear();form.reset();offer.hidden=true;user=profile=null;current='';acc.close();drawMe();drawQuick()};
   prev();if(!acc.open)openD(acc);
 }
 
