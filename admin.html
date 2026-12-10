@@ -26,13 +26,14 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <div class="c"><h2>مفتاح الإدارة</h2><label>اكتب المفتاح السري (ADMIN_KEY)<input type="password" id="k" autocomplete="off"></label></div>
 
 <div class="c" id="imp"><h2><span class="step">1</span>حمّل ملفات الكتب</h2>
-<p class="s" style="margin-bottom:6px">حمّل ملفات الـPDF على جهازك أولًا (روابطها أدناه)، ثم اخترها كلها دفعة واحدة.</p>
+<p class="s" style="margin-bottom:6px">اختر ملفات PDF. إذا كان الكتاب مصوّرًا أو لم يظهر منه نص، اختر «قراءة بالتعرّف الضوئي OCR». تتم معالجة الصفحات داخل متصفحك؛ لا يُرفع ملف PDF نفسه إلى الخادم.</p>
 <details><summary>روابط كتب عين المسجلة (13 كتابًا)</summary><ul class="bk" id="cat"></ul></details>
 <label>اختر ملفات الكتب (يمكن تحديد أكثر من ملف)<input type="file" id="files" accept="application/pdf,.pdf" multiple></label>
 <div id="rows"></div>
 
 <h2 style="margin-top:22px"><span class="step">2</span>اقرأ وعاين</h2>
 <div class="r3">
+<label>طريقة قراءة الكتاب<select id="readMode"><option value="auto">تلقائي (النص ثم OCR عند الحاجة)</option><option value="text">استخراج النص العادي</option><option value="ocr">قراءة بالتعرّف الضوئي OCR</option></select></label>
 <label>اكتشاف الوحدات والدروس<select id="auto"><option value="1">تلقائي (موصى به)</option><option value="0">بدون (حسب الصفحات فقط)</option></select></label>
 <label>إصلاح اتجاه النص العربي<select id="fix"><option value="auto">تلقائي</option><option value="none">بدون</option><option value="letters">عكس حروف الكلمات</option><option value="words">عكس ترتيب كلمات السطر</option></select></label>
 <label>فرق رقم الصفحة (اختياري)<input id="off" inputmode="numeric" placeholder="تلقائي"></label>
@@ -65,7 +66,7 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <label>نص الدرس<textarea id="t" maxlength="50000" placeholder="انسخ نص الدرس هنا…"></textarea></label>
 <button id="add" type="button">إضافة لمدرك</button><div id="m2" role="status" style="min-height:1.8em;margin-top:8px;font-weight:600"></div></details>
 
-<p class="s">تنبيه: هذه الأداة لا تتصل بحساب عين ولا تسحب الكتب تلقائيًا. ارفع فقط ما يحق لمدرستكم استخدامه. القراءة من PDF تتم داخل متصفحك، ولا يُرسل للخادم إلا النص المستخرج وفهرسه. الصور والجداول والمعادلات المرسومة لا تُقرأ كنص.</p>
+<p class="s">تنبيه: هذه الأداة لا تتصل بحساب عين ولا تسحب الكتب تلقائيًا. ارفع فقط ما يحق لمدرستكم استخدامه. القراءة من PDF تتم داخل متصفحك، ولا يُرسل للخادم إلا النص المستخرج وفهرسه. في وضع OCR تُحمّل مكتبة التعرّف وبيانات اللغة العربية من الإنترنت أول مرة، لكن ملف الكتاب وصور صفحاته تبقى داخل متصفحك. قد تختلف دقة قراءة المعادلات والجداول وتحتاج مراجعة العينة قبل الرفع.</p>
 </main>
 <script type="module">
 /*TEXT-LIB*/
@@ -192,7 +193,7 @@ const CATALOG=[
 ];
 $('cat').innerHTML=CATALOG.map(c=>`<li><a href="${BASE+c[0]}" target="_blank" rel="noopener">${esc(c[4])}</a> <small>(${GRN[c[1]]} — فصل ${c[3]==='1'?'أول':'ثاني'})</small></li>`).join('');
 const byFile=new Map(CATALOG.map(c=>[c[0].toLowerCase(),c]));
-let rows=[],built=null,pdfjs=null,lastScope=null;
+let rows=[],built=null,pdfjs=null,lastScope=null,lastReadMethod="text";
 const say=(t,cls)=>{$('m').textContent=t;$('m').style.color=cls==='bad'?'var(--bad)':cls==='ok'?'var(--ok)':''};
 async function loadPdfJs(){
  if(pdfjs)return pdfjs;
@@ -213,17 +214,6 @@ function itemsToLines(items){
  rowsY.sort((a,b)=>b.y-a.y);
  return rowsY.map(r=>{
   const all=r.its.map(i=>i.s).join('');const ar=(all.match(new RegExp(AR_RE.source,'g'))||[]).length,rtl=ar>all.replace(/\s/g,'').length*.4;
-  // علامات التشكيل عناصر عرضها صفر وموضعها داخل امتداد الحرف الذي تعلوه؛ نلصقها بحرفها كي لا تسبقه بعد الفرز.
-  {const MK=/^[ً-ٰٟ]+$/,isBase=i=>!MK.test(i.s)&&i.s.trim()&&i.w>0;
-   const pick=m=>{let b=null;for(const c of r.its){if(isBase(c)&&c.x<=m.x+0.05&&m.x<=c.x+c.w+0.05&&(!b||c.x>b.x))b=c}return b};
-   for(const m of r.its.slice()){if(!MK.test(m.s)||m.w>0.01)continue;
-    let b=pick(m);
-    // عنصر متعدد الحروف (مثل «ا و») نقسمه إلى حروفه كي نعرف أي حرف يحمل العلامة.
-    if(b&&rtl&&[...b.s].length>1){const ch=[...b.s],cw=b.w/ch.length,at=r.its.indexOf(b);r.its.splice(at,1,...ch.map((c,k)=>({x:b.x+b.w-(k+1)*cw,w:cw,s:c})));b=pick(m)}
-    // تنوين الفتح فوق ألف: يُكتب منطقيًا على الحرف الذي قبلها (كهربائيًا)، فننقله إلى جاره الأيمن.
-    if(b&&rtl&&m.s==='ً'&&/^[اﺍﺎ]$/.test(b.s)){let n=null;for(const c of r.its){if(isBase(c)&&c.x>b.x&&(!n||c.x<n.x))n=c}if(n)b=n}
-    if(b)m.x=rtl?b.x-0.001:b.x+0.001}}
-  r.its=r.its.filter(i=>i.s.trim()||i.w>0.01); // مسافات عرضها صفر ضجيج من PDF؛ المسافات الحقيقية تُستنتج من الفجوات
   r.its.sort((a,b)=>rtl?b.x-a.x:a.x-b.x);
   let its=r.its;
   if(rtl){
@@ -243,10 +233,34 @@ function itemsToLines(items){
   return o.replace(/\s+/g,' ').trim();
  }).filter(Boolean);
 }
-async function readPdf(file,onProg){
+async function loadOcr(){
+ const mod=await import('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js');
+ return mod;
+}
+async function readPdf(file,onProg,mode='auto'){
  const lib=await loadPdfJs(),data=new Uint8Array(await file.arrayBuffer());
- const task=lib.getDocument({data,isEvalSupported:false}),doc=await task.promise;const pages=[];
- for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();pages.push({idx:i,lines:itemsToLines(tc.items)});pg.cleanup();onProg(i,doc.numPages)}
+ const task=lib.getDocument({data,isEvalSupported:false}),doc=await task.promise;let pages=[];
+ for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();pages.push({idx:i,lines:itemsToLines(tc.items)});pg.cleanup();onProg(i,doc.numPages,'text')}
+ const sample=pages.slice(0,Math.min(pages.length,25)).map(p=>p.lines.join('\n')).join('\n');
+ const health=extractionHealth(sample);
+ const needsOcr=mode==='ocr'||(mode==='auto'&&(health.garbled||sample.replace(/\s/g,'').length<1800));
+ if(needsOcr){
+  onProg(0,doc.numPages,'loading');
+  const {createWorker}=await loadOcr();
+  const worker=await createWorker('ara+eng',1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js',langPath:'https://tessdata.projectnaptha.com/4.0.0',logger:m=>{if(m.status==='recognizing text')onProg(Math.max(0,Math.round((m.progress||0)*1000)/1000),doc.numPages,'ocr-progress')}});
+  try{
+   const scanned=[];
+   for(let i=1;i<=doc.numPages;i++){
+    const pg=await doc.getPage(i),viewport=pg.getViewport({scale:1.65}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+    canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    await pg.render({canvasContext:ctx,viewport}).promise;
+    const result=await worker.recognize(canvas),text=String(result?.data?.text||'');
+    scanned.push({idx:i,lines:text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)});
+    canvas.width=canvas.height=1;pg.cleanup();onProg(i,doc.numPages,'ocr');
+   }
+   pages=scanned;lastReadMethod='ocr';
+  }finally{await worker.terminate()}
+ }else lastReadMethod='text';
  try{await task.destroy()}catch{}
  return pages;
 }
@@ -272,7 +286,7 @@ $('read').onclick=async()=>{
  try{
   for(let i=0;i<rows.length;i++){
    const r=rows[i],st=$('rs'+i);st.textContent='جارٍ القراءة…';
-   let pages=await readPdf(r.file,(a,n)=>{fill.style.width=Math.round((a/n)*100)+'%';st.textContent=`صفحة ${a} من ${n}`});
+   let pages=await readPdf(r.file,(a,n,phase)=>{if(phase==='loading'){st.textContent='تحميل محرك OCR وبيانات العربية…';return}if(phase==='ocr-progress'){st.textContent='يتعرّف على النص داخل الصفحة…';return}fill.style.width=Math.round((a/n)*100)+'%';st.textContent=`${phase==='ocr'?'OCR — ':''}صفحة ${a} من ${n}`},$('readMode').value);
    const sample=pages.slice(0,Math.min(pages.length,25)).map(p=>p.lines.join('\n')).join('\n');
    const health=extractionHealth(sample);let mode=$('fix').value,applied='';
    if(mode==='auto'&&health.looksReversed)mode='letters';
@@ -286,6 +300,7 @@ $('read').onclick=async()=>{
     `<span class="tag ${lessons?'':'w'}">${units} وحدة / ${lessons} درس مكتشف</span>`,
     clean.printedOffset!=null?`<span class="tag">رقم الصفحة المطبوع مكتشف (فرق ${clean.printedOffset})</span>`:'<span class="tag w">يُستخدم ترقيم PDF (لم أجد أرقام صفحات مطبوعة)</span>'];
    if(applied)tags.push(`<span class="tag w">${applied}</span>`);
+   tags.push(`<span class="tag">${lastReadMethod==='ocr'?'قُرئت بالتعرّف الضوئي OCR':'استخراج النص العادي'}</span>`);
    if(health.garbled||chars<1500)tags.push('<span class="tag b">النص المستخرج قليل أو مشوّه: قد يكون الملف صورًا ممسوحة (يحتاج OCR) ولن يفيد رفعه</span>');
    if(health.looksReversed&&!applied)tags.push('<span class="tag b">يبدو أن الحروف معكوسة: اختر «عكس حروف الكلمات»</span>');
    st.innerHTML=tags.join('');
