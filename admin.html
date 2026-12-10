@@ -234,8 +234,11 @@ function itemsToLines(items){
  }).filter(Boolean);
 }
 async function loadOcr(){
- const mod=await import('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js');
- return mod;
+ const mod=await import('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm');
+ const api=mod.default && typeof mod.default.createWorker==='function' ? mod.default : mod;
+ const createWorker=api.createWorker || mod.createWorker;
+ if(typeof createWorker!=='function') throw new Error('تعذّر تحميل محرك OCR: createWorker غير متاح');
+ return {createWorker};
 }
 async function readPdf(file,onProg,mode='auto'){
  const lib=await loadPdfJs(),data=new Uint8Array(await file.arrayBuffer());
