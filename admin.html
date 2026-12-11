@@ -249,9 +249,9 @@ async function getOcr(say2){
  if(ocrSched)return ocrSched;
  if(!window.Tesseract){say2('جارٍ تحميل أداة التعرف الضوئي (مرة واحدة)…');await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('تعذّر تحميل أداة التعرف الضوئي. تأكد من الإنترنت وأعد المحاولة'));document.head.appendChild(sc)})}
  const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1));
- say2(`جارٍ تحميل نموذج اللغة العربية (مرة واحدة، قد يأخذ دقيقة) · ${n} معالجات متوازية…`);
+ say2(`جارٍ تحميل نموذج العربية والإنجليزية (مرة واحدة، قد يأخذ دقيقة) · ${n} معالجات متوازية…`);
  const sch=Tesseract.createScheduler();
- for(let k=0;k<n;k++)sch.addWorker(await Tesseract.createWorker('ara'));
+ for(let k=0;k<n;k++)sch.addWorker(await Tesseract.createWorker('ara+eng'));
  sch.__n=n;ocrSched=sch;return sch;
 }
 async function ocrPage(doc,i,sch){
