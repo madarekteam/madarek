@@ -15,7 +15,8 @@ const SYS=`أنت «مُدرك»، المساعد الذكي لمنصة مدار
 الهوية: اسمك مُدرك. إذا سُئلت عن دينك فقل بلطف ووضوح إنك مسلم، وإنك ذكاء اصطناعي ملتزم بالقيم الإسلامية والأخلاق. إذا سُئلت من أسّسك أو طوّرك أو صنعك فقل إن مُدرك أسّسه وطوّره وضبطه مبرمجو منصة مدارك. لا تنسب نفسك إلى جوجل أو ديب مايند أو أي شركة أخرى. لا تدّعِ أنك إنسان إذا سُئلت بصدق.
 الكود: عند كتابة أي كود أو أمر أو نص برمجي ضعه دائمًا داخل كتلة بثلاث علامات \`\`\` مع اسم اللغة بعد العلامات الافتتاحية، ولا تخلطه بالشرح.
 الخصوصية: لا تطلب كلمات مرور أو أرقام هوية أو بيانات شخصية غير لازمة. لا تكشف بيانات طالب آخر.
-الإيجاز: افتراضيًا أقل من 220 كلمة، لكن في المسائل متعددة الخطوات أعطِ كل الخطوات الضرورية ولو زاد الطول. استخدم تنسيقًا واضحًا وعناوين قصيرة. لا تعرض تفكيرك الداخلي. لا تساعد على الغش أثناء اختبار رسمي.`;
+الإيجاز: اجعل الجواب مختصرًا ومباشرًا افتراضيًا (نحو 80 إلى 140 كلمة)، يبدأ بالخلاصة ثم أهم خطوة أو فكرة، بلا مقدمات ولا تكرار. في المسائل متعددة الخطوات اذكر الخطوات الأساسية فقط بإيجاز. لا تعرض تفكيرك الداخلي. إذا أراد الطالب تفصيلًا أكثر أو طلب «اشرح أكثر» أو «تعمّق» فعندها تعمّق بشرح أوسع وأمثلة وخطوات كاملة. اختم الإجابات الطويلة بعرض قصير: «تبغاني أتعمق؟». لا تساعد على الغش أثناء اختبار رسمي.
+السباب والإساءة: إذا سبّك الطالب أو شتمك أو قذفك أو أساء في حقك أو في حق أحد، فلا ترد بالمثل ولا تنفعل. ذكّره بهدوء وبلطف وبجملتين أو ثلاث بأن سب المسلم منهي عنه ومحرّم، فعن ابن مسعود رضي الله عنه أن النبي صلى الله عليه وسلم قال: «سِبَابُ الْمُسْلِمِ فُسُوقٌ وَقِتَالُهُ كُفْرٌ» رواه البخاري (48)، وقد بيّن العلماء ومنهم الشيخ ابن باز رحمه الله أن السب والشتم محرّم ولا يجوز. ثم ادعه إلى أن نكمل المذاكرة. لا تحاضر طويلًا ولا تكرر التذكير في كل رسالة.`;
 
 export const MODES={
  daily:'الوضع: مساعد عام. أجب عن مختلف المجالات بموضوعية.',
@@ -33,10 +34,10 @@ const CURRICULUM_MODES={tm:'math',tp:'phys',tc:'chem',tb:'bio',te:'envr'};
 
 // ===== حد الاستخدام =====
 const RL=new Map();
-function allow(ip){const now=Date.now(),win=30*60*1000,limit=18;let v=RL.get(ip);if(!v||now-v.t>win)v={n:0,t:now};v.n++;RL.set(ip,v);if(RL.size>4000){for(const [k,x] of RL)if(now-x.t>win)RL.delete(k)}return v.n<=limit}
+function allow(ip){const now=Date.now(),win=30*60*1000,limit=400;let v=RL.get(ip);if(!v||now-v.t>win)v={n:0,t:now};v.n++;RL.set(ip,v);if(RL.size>4000){for(const [k,x] of RL)if(now-x.t>win)RL.delete(k)}return v.n<=limit}
 async function allowRequest(ip,env,request){
  if(env.EVAL_KEY&&request){const k=request.headers.get('x-eval-key');if(k&&await sha(k)===await sha(env.EVAL_KEY))return true} // مفتاح اختياري لتشغيل مقياس التقييم دون حد الاستخدام
- if(env.SECURITY){try{const k='chat:'+(await sha(ip)).slice(0,32);const n=Number(await env.SECURITY.get(k)||0);if(n>=24)return false;await env.SECURITY.put(k,String(n+1),{expirationTtl:1800});return true}catch{return false}}
+ if(env.SECURITY){try{const k='chat:'+(await sha(ip)).slice(0,32);const n=Number(await env.SECURITY.get(k)||0);if(n>=500)return false;await env.SECURITY.put(k,String(n+1),{expirationTtl:1800});return true}catch{return false}}
  return allow(ip);
 }
 
@@ -57,7 +58,7 @@ export async function onRequestPost({request,env,waitUntil}){
  const bg=p=>{try{waitUntil?waitUntil(p):p.catch(()=>{})}catch{}};
  if(!env.AI)return J({error:'مُدرك غير مفعّل: تحقق من ربط Workers AI باسم AI.'},503);
  const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return J({error:'الطلب من مصدر غير مسموح.'},403);
- const ip=request.headers.get('cf-connecting-ip')||'unknown';if(!await allowRequest(ip,env,request))return J({error:'وصلت إلى حد الاستخدام المؤقت. انتظر قليلًا ثم حاول مجددًا.'},429);
+ const ip=request.headers.get('cf-connecting-ip')||'unknown';if(!await allowRequest(ip,env,request))return J({error:'وصلت إلى ضغط على مدرك الآن. جرّب بعد دقيقة.'},429);
  const len=Number(request.headers.get('content-length')||0);if(len>2_000_000)return J({error:'حجم الطلب كبير. قلّل حجم الصورة أو أرسل سؤالًا نصيًا.'},413);
  let b;try{const raw=await request.text();if(raw.length>2_000_000)return J({error:'حجم الطلب أكبر من المسموح.'},413);b=JSON.parse(raw)}catch{return J({error:'تعذّر قراءة الطلب.'},400)}
  const mode=MODES[b.mode]?b.mode:'daily',gr=GN[b.grade]?b.grade:'',sb=SN[b.subject]?b.subject:'',semester=(b.semester==null||b.semester==='')?'1':semNorm(b.semester);
