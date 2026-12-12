@@ -12,3 +12,5 @@ export const MAP={
 };
 export function mapText(g,s){const m=MAP[g+':'+s];if(!m)return'';
  return '\n\nفهرس دروس كتاب «'+m.title+'» (للتوجيه فقط وليس نص الكتاب):\n'+m.chapters.map((c,i)=>'الفصل '+(i+1)+': '+c[0]+' — '+c[1].split('|').map((x,j)=>(i+1)+'-'+(j+1)+' '+x).join('، ')).join('\n')+'\nاستعمل الفهرس لتحدد أي فصل ودرس يخص سؤال الطالب وسمِّه له بالاسم، لكن لا تنسب إلى الكتاب نصًا أو رقم صفحة لم يصلك.'}
+
+export function topicsFor(g,s){const m=MAP[g+':'+s];if(!m)return[];return m.chapters.map((c,i)=>({chapter:'الفصل '+(i+1)+': '+c[0],lessons:c[1].split('|').map((x,j)=>(i+1)+'-'+(j+1)+' '+x)}))}
