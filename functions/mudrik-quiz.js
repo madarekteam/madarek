@@ -1,5 +1,6 @@
 import { retrieve, runAI, textOf } from './mudrik-core.js';
 import { topicsFor } from './mudrik-map.js';
+import { verifyIdToken, trackQuiz } from './mudrik-auth.js';
 // مُدرك — اختبارات مخصصة آمنة: مفاتيح الإجابات تبقى في KV على الخادم حتى التسليم.
 const J=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const SUBJECTS={math:'الرياضيات',phys:'الفيزياء',chem:'الكيمياء',bio:'الأحياء',envr:'علم البيئة',arab:'اللغة العربية',eng:'اللغة الإنجليزية',qk:'القدرات الكمي',ql:'القدرات اللفظي',daily:'ثقافة عامة'};
@@ -79,6 +80,7 @@ export async function onRequestPost({request,env}){
   let score=0;const review=q.questions.map((x,i)=>{const k=q.key[i],v=b.answers[i];const correct=k.type==='mcq'?Number.isInteger(v)&&v===k.answer:typeof v==='boolean'&&v===k.answer;if(correct)score++;const studentAnswer=k.type==='mcq'?(Number.isInteger(v)&&x.options?.[v]||'لم تتم الإجابة'):(typeof v==='boolean'?(v?'صح':'خطأ'):'لم تتم الإجابة');const correctAnswer=k.type==='mcq'?x.options[k.answer]:(k.answer?'صح':'خطأ');return{number:i+1,question:x.question,studentAnswer,correctAnswer,isCorrect:correct,explanation:k.explanation,concept:k.concept}});
   q.submitted=true;await env.QUIZ.put('quiz:'+id,JSON.stringify(q),{expirationTtl:60*60*4});
   const wrong=review.filter(x=>!x.isCorrect);const recap=await makeRecap(env,wrong,{topic:q.topic,subject:q.subject});
+  if(request.headers.get('authorization')){const who=await verifyIdToken(env,request.headers.get('authorization'));if(who)await trackQuiz(env,who,{percent:Math.round(score/q.questions.length*100),topic:q.topic})}
   return J({score,total:q.questions.length,percent:Math.round(score/q.questions.length*100),correct:score,wrong:wrong.length,recap,source:q.source||null,review:review.map(({number,question,studentAnswer,correctAnswer,isCorrect,explanation,concept})=>({number,question,studentAnswer,correctAnswer,isCorrect,explanation,concept}))});
  }
  return J({error:'إجراء غير معروف.'},400);

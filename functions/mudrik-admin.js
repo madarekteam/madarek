@@ -1,6 +1,7 @@
 // مُدرك v2.5 — إدارة مقاطع المنهج. المسار: /mudrik-admin
 // يتطلب KV باسم KB ومتغيرًا سريًا ADMIN_KEY. احمِ المسار أيضًا بـ Cloudflare Access وWAF Rate Limiting.
 import { J, sha, semNorm, scopeKey, semKey } from './mudrik-core.js';
+import { listStudents } from './mudrik-auth.js';
 import { splitText } from './mudrik-text.js';
 
 const GR=['1','2','3'],SB=['math','phys','chem','bio','envr','arab','eng'];
@@ -53,6 +54,7 @@ export async function onRequestPost({request,env}){
   const legacy={};const l=await env.KB.list({prefix:'kb:',limit:100});for(const x of l.keys){const a=(await env.KB.get(x.name,'json'))||[];legacy[x.name]=Array.isArray(a)?a.length:0}
   return J({scopes,legacy});
  }
+ if(b.action==='students'){return J({students:await listStudents(env)})}
  if(b.action==='gaps'){
   const l=await env.KB.list({prefix:'gaps:',limit:30}),days={};
   for(const k of l.keys)days[k.name.slice(5)]=(await env.KB.get(k.name,'json'))||[];

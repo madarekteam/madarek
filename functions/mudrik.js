@@ -1,6 +1,7 @@
 // مُدرك v2.5 — Cloudflare Pages Function: مسار /mudrik
 // محادثة تعليمية: استرجاع من كتب عين الموثقة + بحث علمي اختياري + بث آمن + أوضاع تعليمية.
 import { mapText } from './mudrik-map.js';
+import { verifyIdToken, trackStudent } from './mudrik-auth.js';
 import { AR, tok, GN, SN, SCIENCE_SUBJECTS, semNorm, semesterAllowed, retrieve, research, runAI, modelFor, textOf, isQuotaError, J, TXT, sha, bm25, loadBookChunks } from './mudrik-core.js';
 
 const SYS=`أنت «مُدرك»، المساعد الذكي لمنصة مدارك. تخاطب طلاب المرحلة الثانوية بلغة عربية واضحة وطبيعية.
@@ -68,6 +69,7 @@ export async function onRequestPost({request,env,waitUntil}){
  const ip=request.headers.get('cf-connecting-ip')||'unknown';if(!await allowRequest(ip,env,request))return J({error:'وصلت إلى ضغط على مدرك الآن. جرّب بعد دقيقة.'},429);
  const len=Number(request.headers.get('content-length')||0);if(len>2_000_000)return J({error:'حجم الطلب كبير. قلّل حجم الصورة أو أرسل سؤالًا نصيًا.'},413);
  let b;try{const raw=await request.text();if(raw.length>2_000_000)return J({error:'حجم الطلب أكبر من المسموح.'},413);b=JSON.parse(raw)}catch{return J({error:'تعذّر قراءة الطلب.'},400)}
+ if(request.headers.get('authorization')){const who=await verifyIdToken(env,request.headers.get('authorization'));if(who)bg(trackStudent(env,who,{mode:b.mode,subject:b.subject,grade:b.grade}))}
  const mode=MODES[b.mode]?b.mode:'daily',gr=GN[b.grade]?b.grade:'',sb=SN[b.subject]?b.subject:'',semester=(b.semester==null||b.semester==='')?'1':semNorm(b.semester);
  if(!semester)return TXT('قيمة الفصل الدراسي غير صحيحة. اختر الفصل الأول أو الثاني.',400);
  if(gr&&SCIENCE_SUBJECTS.has(sb)&&!semesterAllowed(gr,semester))return TXT('لهذا الصف لا تتوفر في إعدادات مدارك كتب للفصل الدراسي المحدد. اختر الفصل الأول أو غيّر الصف.',400);
