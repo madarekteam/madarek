@@ -38,6 +38,12 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <label>التعرف الضوئي (OCR) للكتب المشوّهة<select id="ocr"><option value="auto">تلقائي: يُستخدم إذا النص مشوّه</option><option value="test">تجربة: 3 صفحات فقط (لا يُرفع)</option><option value="force">إجباري لكل الصفحات (بطيء)</option><option value="none">بدون</option></select></label>
 <label>فرق رقم الصفحة (اختياري)<input id="off" inputmode="numeric" placeholder="تلقائي"></label>
 </div>
+<div class="c" style="background:#f4f7ff;border:1px solid #c9d6ff;margin:12px 0"><h2 style="font-size:1rem;margin:0 0 6px">قارئ الكتب بالذكاء الاصطناعي</h2>
+<p class="s" style="margin:0 0 8px">يفحص جودة القراءة، ويرتّب الوحدات والدروس من فهرس الكتاب، ويعيد قراءة الصفحات الرديئة أو الممسوحة من صورتها. يعمل بعد مفتاح الإدارة، ويستهلك من حصة الذكاء المجانية اليومية.</p>
+<div class="r3"><label>وضع الذكاء<select id="aiw"><option value="review">فحص الجودة فقط (سريع)</option><option value="outline">فحص + فهرس الوحدات والدروس</option><option value="fix">فحص + فهرس + إعادة قراءة الصفحات الرديئة</option><option value="off">بدون ذكاء اصطناعي</option></select></label>
+<label>أقصى صفحات تُقرأ بالذكاء في هذا التشغيل<input id="aimax" inputmode="numeric" value="20" maxlength="3"></label>
+<label>حصة اليوم<button id="aiu" class="g" type="button" style="width:100%">عرض المتبقي</button></label></div>
+<div id="aim" class="s" role="status"></div></div>
 <button id="read" type="button" disabled>قراءة الملفات ومعاينتها</button> <button id="stop" type="button" hidden style="background:#a33232">إيقاف القراءة</button>
 <div class="bar" id="bar" hidden><i></i></div>
 <div id="prev"></div>
@@ -70,7 +76,7 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <label>نص الدرس<textarea id="t" maxlength="50000" placeholder="انسخ نص الدرس هنا…"></textarea></label>
 <button id="add" type="button">إضافة لمدرك</button><div id="m2" role="status" style="min-height:1.8em;margin-top:8px;font-weight:600"></div></details>
 
-<p class="s">تنبيه: هذه الأداة لا تتصل بحساب عين ولا تسحب الكتب تلقائيًا. ارفع فقط ما يحق لمدرستكم استخدامه. القراءة من PDF تتم داخل متصفحك، ولا يُرسل للخادم إلا النص المستخرج وفهرسه. الصور والجداول والمعادلات المرسومة لا تُقرأ كنص.</p>
+<p class="s">تنبيه: هذه الأداة لا تتصل بحساب عين ولا تسحب الكتب تلقائيًا. ارفع فقط ما يحق لمدرستكم استخدامه. القراءة من PDF تتم داخل متصفحك، ولا يُرسل للخادم إلا النص المستخرج وفهرسه. الاستثناء: في وضع «إعادة قراءة الصفحات الرديئة» تُرسل صور الصفحات الرديئة فقط (بحد أقصى المحدد) إلى الذكاء الاصطناعي ليقرأها، ولا تُحفظ الصور. الصور والرسومات نفسها لا تُحفظ في فهرس مُدرك.</p>
 </main>
 <script type="module">
 /*TEXT-LIB*/
@@ -148,14 +154,16 @@ function cleanPages(pagesIn){
  const usePrinted=best!=null&&bc>=Math.max(3,N*.3);
  return{pages:out.map(p=>({n:usePrinted?p.idx+best:p.idx,lines:p.lines})),printedOffset:usePrinted?best:null};
 }
-function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',lesson=''}={}){
+function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',lesson='',aiOutline=null}={}){
+ const ai=aiOutline&&aiOutline.length?[...aiOutline].sort((a,b)=>a.p-b.p):null;let aiI=0;
  let curU=unit,curL=lesson;const out=[];let buf=[],bufP=null,bufU=curU,bufL=curL;const outline=[];
  const flush=()=>{if(!buf.length)return;for(const t of splitText(buf.join('\n')))out.push({b:book,e:edition,sem,u:bufU,l:bufL,p:String(bufP),t});buf=[];bufP=null};
  for(const pg of pages){
   if(pg.n<1)continue; // غلاف ومقدمات قبل الصفحة الأولى المرقّمة
   const label=pg.n;
+  if(ai){let moved=false;while(aiI<ai.length&&ai[aiI].p<=pg.n){const h=ai[aiI++];if(!moved){flush();moved=true}if(h.type==='unit'){curU=h.label;curL=lesson}else curL=h.label;outline.push({type:h.type,label:h.label,p:h.p})}if(moved){bufU=curU;bufL=curL}}
   for(const line of pg.lines){
-   const h=autoHeadings?detectHeading(line):null;
+   const h=(autoHeadings&&!ai)?detectHeading(line):null;
    if(h){flush();if(h.type==='unit'){curU=h.label;curL=lesson}else curL=h.label;outline.push({type:h.type,label:h.label,p:label});bufU=curU;bufL=curL;continue}
    if(bufP==null){bufP=label;bufU=curU;bufL=curL}
    buf.push(line);
@@ -176,6 +184,26 @@ function extractionHealth(text){
 const revWord=w=>/[ء-ي]/.test(w)?[...w].reverse().join(''):w;
 const fixLetters=s=>s.split('\n').map(l=>l.split(' ').map(revWord).join(' ')).join('\n');
 const fixWordOrder=s=>s.split('\n').map(l=>l.split(' ').reverse().join(' ')).join('\n');
+
+// صفحة رديئة الاستخراج؟ يعيد سببًا ('empty' | 'garbled') أو ''.
+function badPage(lines){
+ const text=lines.join(' '),chars=text.replace(/\s/g,'').length;
+ if(chars<40)return'empty';
+ const toks=text.split(/\s+/).filter(Boolean),single=toks.filter(t=>t.length===1&&!/[\d+\-=×÷()%.,:;؟?]/.test(t)).length/(toks.length||1);
+ const odd=(text.match(/\ufffd|(?<=[\u0600-\u06FF])\?|\?(?=[\u0600-\u06FF])/g)||[]).length/chars;
+ return odd>0.004||single>0.35?'garbled':'';
+}
+// يتحقق من فهرس اقترحه الذكاء: لا يقبل عنوانًا لا يظهر نصه قرب صفحته. يعيد null إن لم يوثق إلا القليل.
+function verifyOutline(entries,pages){
+ if(!Array.isArray(entries)||!entries.length)return null;
+ const byN=new Map(pages.map(p=>[p.n,AR(p.lines.join(' '))]));
+ const ok=entries.filter(e=>{
+  const ws=AR(e.label).split(/[^ء-ي0-9a-z]+/).filter(w=>w.length>2&&!STOP.has(w));if(ws.length<1)return false;
+  let win='';for(let n=e.p-1;n<=e.p+2;n++)win+=' '+(byN.get(n)||'');
+  return ws.filter(w=>win.includes(w)).length/ws.length>=0.6;
+ });
+ return ok.length>=Math.max(2,Math.ceil(entries.length*0.4))?ok:null;
+}
 /*END TEXT-LIB*/
 const $=s=>document.getElementById(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GRN={'1':'أول ثانوي','2':'ثاني ثانوي','3':'ثالث ثانوي'},SBN={math:'رياضيات',phys:'فيزياء',chem:'كيمياء',bio:'أحياء',envr:'علم البيئة'};
@@ -306,6 +334,35 @@ $('files').onchange=e=>{
  rows=[...e.target.files].map(f=>{const c=byFile.get(f.name.toLowerCase());return{file:f,known:!!c,grade:c?c[1]:'1',subject:c?c[2]:'math',semester:c?c[3]:'1',title:c?c[4]:f.name.replace(/\.pdf$/i,''),edition:'1448هـ'}});
  built=null;$('up').disabled=true;$('prev').innerHTML='';renderRows();
 };
+const aiSay=t=>{$('aim').textContent=t};
+$('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${j.used} من ${j.limit} صفحة؛ المتبقي ${j.left}.`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
+async function aiFixPages(file,pages,max,say2){
+ const bad=pages.map((p,i)=>({i,why:badPage(p.lines)})).filter(x=>x.why);
+ bad.sort((a,b)=>(a.why==='empty')-(b.why==='empty')||a.i-b.i);
+ const pick=bad.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:bad.length,tried:0,fixed:0,blank:0,quota:false,err:''};
+ if(!pick.length)return res;
+ const lib=await loadPdfJs(),task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}),doc=await task.promise;
+ try{
+  for(const {i} of pick){
+   if(stopFlag)break;const idx=pages[i].idx;say2(`الذكاء يقرأ صفحة ${idx}… (${res.tried+1} من ${pick.length})`);
+   const pg=await doc.getPage(idx),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,1600/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');
+   c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+   let img=c.toDataURL('image/jpeg',.72);if(img.length>1.2e6)img=c.toDataURL('image/jpeg',.55);c.width=c.height=0;pg.cleanup();res.tried++;
+   try{const j=await call({action:'ai_ocr',image:img,n:idx});if(j.blank){res.blank++;if(pages[i].lines.join('').length<40)pages[i].lines=[]}else if(j.text){pages[i].lines=j.text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);res.fixed++}}
+   catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;break}res.err=m;if(res.err&&res.tried>=3&&!res.fixed)break}
+  }
+ }finally{try{await task.destroy()}catch{}}
+ return res;
+}
+async function aiOutlineFor(pages){
+ const txt=pages.slice(0,14).map(p=>p.lines.join('\n')).join('\n---\n').slice(0,7000);if(txt.length<120)return null;
+ const j=await call({action:'ai_outline',text:txt});return Array.isArray(j.outline)&&j.outline.length?j.outline:null;
+}
+async function aiReviewFor(pg){
+ const withText=pg.filter(p=>p.lines.join('').length>60);if(!withText.length)return null;const k=Math.min(6,withText.length),sample=[];
+ for(let t=0;t<k;t++){const p=withText[Math.floor((t+.5)*withText.length/k)];sample.push({n:p.n,t:p.lines.join('\n').slice(0,1100)})}
+ return (await call({action:'ai_review',pages:sample})).review||null;
+}
 $('read').onclick=async()=>{
  const bar=$('bar'),fill=bar.firstElementChild;bar.hidden=false;$('read').disabled=true;$('stop').hidden=false;$('stop').onclick=()=>{stopFlag=true;say('جارٍ الإيقاف…')};$('up').disabled=true;$('prev').innerHTML='';say('');
  const out=[];let testOnly=false;
@@ -318,9 +375,29 @@ $('read').onclick=async()=>{
    if(mode==='auto'&&health.looksReversed)mode='letters';
    if(mode==='letters'){pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>fixLetters(l))}));applied='عُكست حروف الكلمات'}
    if(mode==='words'){pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>fixWordOrder(l))}));applied='عُكس ترتيب كلمات السطر'}
+   const aiMode=$('aiw').value,aiTags=[];let aiOutline=null,aiReview=null;
+   const aiReady=aiMode!=='off'&&!!$('k').value;
+   if(aiMode!=='off'&&!aiReady)aiTags.push('<span class="tag w">اكتب مفتاح الإدارة أعلاه لتفعيل قارئ الذكاء الاصطناعي</span>');
+   if(aiReady&&aiMode==='fix'&&!rr.testOnly){
+    try{const mx=Math.max(1,Math.min(200,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)});
+     if(f.bad)aiTags.push(`<span class="tag ${f.fixed?'':'w'}">صفحات رديئة: ${f.bad} · قرأها الذكاء: ${f.fixed}${f.blank?` · فارغة/أغلفة: ${f.blank}`:''}${f.bad>f.tried&&!f.quota?` · تبقّى ${f.bad-f.tried} (زد الحد وأعد القراءة)`:''}</span>`);
+     if(f.quota)aiTags.push('<span class="tag b">انتهت حصة الذكاء اليومية: كمّل غدًا أو ارفع AI_READ_DAILY</span>');
+     if(f.err)aiTags.push(`<span class="tag b">تعذّرت بعض الصفحات: ${esc(f.err.slice(0,90))}</span>`);
+    }catch(e){aiTags.push(`<span class="tag b">تعذّر الإصلاح بالذكاء: ${esc(String(e&&e.message||e).slice(0,90))}</span>`)}
+   }
+   if(aiReady&&(aiMode==='outline'||aiMode==='fix')&&!rr.testOnly){
+    try{st.textContent='الذكاء يستخرج الفهرس…';aiOutline=await aiOutlineFor(pages)}catch(e){aiTags.push(`<span class="tag w">تعذّر فهرس الذكاء: ${esc(String(e&&e.message||e).slice(0,80))}</span>`)}
+   }
    const clean=cleanPages(pages);let pg=clean.pages;const manual=$('off').value.trim();
    if(manual!==''&&/^-?\d+$/.test(manual))pg=clean.pages.map((c,i)=>({n:pages[i].idx+Number(manual),lines:c.lines}));
-   const {chunks,outline}=chunkBook(pg,{book:r.title,edition:r.edition,sem:r.semester==='1'?'الأول':'الثاني',autoHeadings:$('auto').value==='1'});
+   let vOut=null;if(aiOutline){vOut=verifyOutline(aiOutline,pg);aiTags.push(vOut?`<span class="tag">فهرس الذكاء: ${vOut.length} من ${aiOutline.length} عنوانًا موثّقًا بنص الكتاب</span>`:'<span class="tag w">فهرس الذكاء لم يُوثَّق بنص الكتاب فتجاهلته واستخدمت الكشف التلقائي</span>')}
+   const {chunks,outline}=chunkBook(pg,{book:r.title,edition:r.edition,sem:r.semester==='1'?'الأول':'الثاني',autoHeadings:$('auto').value==='1',aiOutline:vOut});
+   if(aiReady&&!rr.testOnly){try{st.textContent='الذكاء يفحص جودة القراءة…';aiReview=await aiReviewFor(pg)}catch(e){aiTags.push(`<span class="tag w">تعذّر فحص الجودة: ${esc(String(e&&e.message||e).slice(0,80))}</span>`)}}
+   if(aiReview){aiTags.push(`<span class="tag ${aiReview.score>=75?'':aiReview.score>=50?'w':'b'}">تقييم الذكاء لجودة القراءة: ${aiReview.score}/100</span>`);
+    if(aiReview.reversed)aiTags.push('<span class="tag b">الذكاء يرى أن النص معكوس: جرّب «عكس حروف الكلمات» أو «عكس ترتيب كلمات السطر»</span>');
+    if(aiReview.garbled||aiReview.score<50)aiTags.push('<span class="tag b">جودة القراءة ضعيفة: اختر «فحص + فهرس + إعادة قراءة الصفحات الرديئة» أو فعّل OCR</span>');
+    if(aiReview.summary)aiTags.push(`<span class="tag">${esc(aiReview.summary)}</span>`);
+    for(const pr of aiReview.problems)aiTags.push(`<span class="tag w">${esc(pr)}</span>`)}
    const chars=chunks.reduce((a,c)=>a+c.t.length,0),units=outline.filter(o=>o.type==='unit').length,lessons=outline.filter(o=>o.type==='lesson').length;
    const tags=[`<span class="tag">${pages.length} صفحة</span>`,`<span class="tag">${chunks.length} مقطعًا</span>`,`<span class="tag">${Math.round(chars/1000)} ألف حرف</span>`,
     `<span class="tag ${lessons?'':'w'}">${units} وحدة / ${lessons} درس مكتشف</span>`,
@@ -329,7 +406,7 @@ $('read').onclick=async()=>{
    if(applied)tags.push(`<span class="tag w">${applied}</span>`);
    if(health.garbled||chars<1500)tags.push('<span class="tag b">النص المستخرج قليل أو مشوّه: قد يكون الملف صورًا ممسوحة (يحتاج OCR) ولن يفيد رفعه</span>');
    if(health.looksReversed&&!applied)tags.push('<span class="tag b">يبدو أن الحروف معكوسة: اختر «عكس حروف الكلمات»</span>');
-   st.innerHTML=tags.join('');
+   st.innerHTML=tags.concat(aiTags).join('');
    out.push({r,chunks,outline,pages:pg});
    const sampleTxt=chunks.slice(0,3).map(c=>`[${c.u||'—'} | ${c.l||'—'} | ص ${c.p}]\n${c.t.slice(0,300)}`).join('\n\n');
    const outTxt=outline.slice(0,40).map(o=>`${o.type==='unit'?'■':'  •'} ${o.label} (ص ${o.p})`).join('\n');
