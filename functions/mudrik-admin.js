@@ -3,6 +3,7 @@
 import { J, sha, semNorm, scopeKey, semKey } from './mudrik-core.js';
 import { listStudents } from './mudrik-auth.js';
 import { splitText } from './mudrik-text.js';
+import { bookAi } from './mudrik-bookai.js';
 
 const GR=['1','2','3'],SB=['math','phys','chem','bio','envr','arab','eng'];
 const FAIL=new Map();
@@ -45,9 +46,10 @@ export async function onRequestPost({request,env}){
  let b,raw;try{raw=await request.text();if(raw.length>1_600_000)return J({error:'حجم الطلب كبير جدًا.'},413);b=JSON.parse(raw)}catch{return J({error:'صيغة الطلب غير صحيحة.'},400)}
  if(!await keyOk(b.key,env.ADMIN_KEY)){failed(ip);return J({error:'مفتاح الإدارة غير صحيح.'},401)}
  clearFails(ip);
- const big=new Set(['kb2put']);
+ const big=new Set(['kb2put','ai_ocr']);
  if(raw.length>120_000&&!big.has(b.action))return J({error:'حجم الطلب كبير جدًا.'},413);
 
+ if(typeof b.action==='string'&&b.action.startsWith('ai_')){const r=await bookAi(env,b);if(r)return r}
  if(b.action==='stats'){
   const scopes=[];let cursor;
   do{const l=await env.KB.list({prefix:'kb2:',cursor,limit:200});for(const k of l.keys){if(!k.name.endsWith(':h')||scopes.length>=60)continue;const h=await env.KB.get(k.name,'json');if(h)scopes.push({scope:k.name.slice(4,-2),books:h.books||[],chunks:h.n,updated:h.updated||null,verified:h.verifiedByAdmin===true})}cursor=l.list_complete?undefined:l.cursor}while(cursor&&scopes.length<60);
