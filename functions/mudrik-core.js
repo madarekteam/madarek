@@ -74,7 +74,7 @@ export async function runAI(env,role,params){
 
 // ===== ذاكرة مؤقتة داخل نسخة التشغيل لتقليل قراءات KV ومعالجة JSON =====
 const HC=new Map();
-async function kvJSON(kv,key,ttl=300){
+export async function kvJSON(kv,key,ttl=300){
  const now=Date.now(),c=HC.get(key);if(c&&now-c.t<ttl*1000)return c.v;
  let v=null;try{v=await kv.get(key,{type:'json',cacheTtl:60})}catch{v=null}
  if(HC.size>=64){const first=HC.keys().next().value;HC.delete(first)}

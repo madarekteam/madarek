@@ -18,7 +18,9 @@ function cleanHeader(v){
  if(!v||v.v!==2||!Number.isInteger(v.n)||v.n<1||v.n>12000||!Array.isArray(v.len)||v.len.length!==v.n)return null;
  if(!v.len.every(x=>Number.isInteger(x)&&x>=0&&x<100000))return null;
  if(!Number.isInteger(v.nsh)||v.nsh<1||v.nsh>32||!Number.isInteger(v.ps)||v.ps<1||v.ps>200||typeof v.avg!=='number'||!(v.avg>0))return null;
- return{v:2,n:v.n,avg:v.avg,len:v.len,ps:v.ps,nsh:v.nsh,books:(Array.isArray(v.books)?v.books:[]).slice(0,20).map(x=>str(x,140))};
+ const pf=Array.isArray(v.pf)&&v.pf.length===v.n?v.pf.map(x=>str(x,10)):null;
+ const ol=Array.isArray(v.ol)?v.ol.slice(0,400).filter(Array.isArray).map(r=>[str(r[0],140),str(r[1],90),str(r[2],100),str(r[3],10)]):[];
+ return{v:2,n:v.n,avg:v.avg,len:v.len,ps:v.ps,nsh:v.nsh,books:(Array.isArray(v.books)?v.books:[]).slice(0,20).map(x=>str(x,140)),...(pf?{pf}:{}),ol};
 }
 function cleanPage(v,ps){
  if(!Array.isArray(v)||v.length<1||v.length>ps)return null;const out=[];
@@ -101,6 +103,8 @@ export async function onRequestPost({request,env}){
    for(const k of must){if(await env.KB.get(k)==null)return J({error:'لم تكتمل الشظايا المرفوعة (ينقص '+k.slice(base.length+1)+'). أعد الرفع.'},409)}
    const full={...header,ver,grade,subject,semester:semester==='1'?'الأول':'الثاني',stage:'ثانوي',source:'عين',verifiedByAdmin:true,updated:Date.now()};
    await env.KB.put(base+':h',JSON.stringify(full));
+   // سجل المجالات المرفوعة: يسمح لمُدرك بالبحث في كل الكتب دون أن يختار الطالب الصف والمادة.
+   try{const cur=(await env.KB.get('kb2idx','json'))||[],key=[grade,subject,semKey(semester)].join(':');const set=new Set((Array.isArray(cur)?cur:[]).filter(x=>typeof x==='string'));set.add(key);await env.KB.put('kb2idx',JSON.stringify([...set].slice(0,60)))}catch{}
    return J({ok:1,written:writes.length,activated:true,chunks:header.n});
   }
   return J({ok:1,written:writes.length,activated:false});

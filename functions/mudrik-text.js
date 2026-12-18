@@ -44,7 +44,10 @@ function buildIndex(chunks,{nsh=12,ps=100}={}){
  const pages=[];for(let i=0;i<n;i+=ps)pages.push(chunks.slice(i,i+ps).map(c=>({b:c.b||'',e:c.e||'',sem:c.sem||'',u:c.u||'',l:c.l||'',p:String(c.p||''),t:c.t})));
  const books=[...new Set(chunks.map(c=>c.b).filter(Boolean))].slice(0,20);
  const avg=n?len.reduce((a,b)=>a+b,0)/n:1;
- return{header:{v:2,n,avg:Number(avg.toFixed(2)),len,ps,nsh,books},pages,shards};
+ // pf: رقم صفحة كل مقطع (للإجابة عن «ماذا في صفحة 33»). ol: بداية كل درس/فصل (للإجابة عن «صفحة كم درس كذا»).
+ const pf=chunks.map(c=>String(c.p||'').slice(0,10)),ol=[],seenOl=new Set();
+ for(const c of chunks){const k=[c.b,c.u,c.l].join('|');if((c.u||c.l)&&!seenOl.has(k)&&ol.length<400){seenOl.add(k);ol.push([c.b||'',c.u||'',c.l||'',String(c.p||'')])}}
+ return{header:{v:2,n,avg:Number(avg.toFixed(2)),len,ps,nsh,books,pf,ol},pages,shards};
 }
 // ===== تنظيف صفحات الكتاب وتحويلها إلى مقاطع موسومة بالوحدة والدرس والصفحة =====
 const D2L=s=>String(s).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
