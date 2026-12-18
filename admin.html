@@ -92,7 +92,9 @@ function stem(w){
  for(let pass=0;pass<2;pass++){let cut=false;for(const s of SUFF){if(w.endsWith(s)&&w.length-s.length>=(pass?3:2)&&w.length>=3){w=w.slice(0,-s.length);cut=true;break}}if(!cut)break}
  return w;
 }
-const tok=s=>AR(s).split(/[^ء-يa-z0-9]+/).filter(w=>w.length>1&&!STOP.has(w)).map(stem);
+// بعض ملفات PDF تعكس ترتيب لام-ألف (ثلاث→ثالث): نوحّد الشكلين في المصطلحات كي يتطابق السؤال مع الكتاب.
+const LF=w=>w.replace(/لا/g,'ال');
+const tok=s=>AR(s).split(/[^ء-يa-z0-9]+/).filter(w=>w.length>1&&!STOP.has(w)).map(stem).map(LF);
 // مجموعات مترادفات/جموع شائعة في العلوم؛ تُحوَّل إلى جذوعها عند التحميل.
 const SYN_GROUPS=[['ذرة','ذرات'],['رابطة','روابط'],['عجلة','تسارع'],['قوة','قوى'],['خلية','خلايا'],['وراثة','جينات','جين'],['نسبة','تناسب'],['معادلة','معادلات'],['حمض','احماض'],['قاعدة','قواعد'],['عنصر','عناصر'],['مركب','مركبات'],['جزيء','جزيئات'],['أيون','ايونات'],['إلكترون','الكترونات'],['سرعة','سرعه'],['طاقة','طاقه'],['دالة','دوال'],['مثلث','مثلثات'],['زاوية','زوايا'],['نظام بيئي','نظم بيئية'],['كائن','كائنات'],['تفاعل','تفاعلات'],['محلول','محاليل'],['غاز','غازات'],['كتلة','كتل'],['موجة','موجات'],['حركة','حركه']];
 const SYN=(()=>{const m={};for(const g of SYN_GROUPS){const st=[...new Set(g.flatMap(x=>tok(x)))];for(const a of st){m[a]=[...new Set([...(m[a]||[]),...st.filter(b=>b!==a)])]}}return m})();
@@ -126,19 +128,60 @@ const D2L=s=>String(s).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.index
 const NUMLINE=/^\s*[\d٠-٩۰-۹]{1,4}\s*$/;
 const UNIT_RE=/^\s*(?:الفصل|الوحدة)\s+([\d٠-٩]+|[^\s:：\-–]{2,12})\s*[:：\-–.]?\s*(.{0,80})$/;
 const LESSON_RE=/^\s*(?:الدرس|درس)\s+([\d٠-٩]+(?:\s*[-–ـ.]\s*[\d٠-٩]+)?)\s*[:：\-–.]?\s*(.{0,90})$/;
+const ARW=t=>{const a=(t.match(/[ء-ي]/g)||[]).length,all=t.replace(/[\s:：\-–.]/g,'').length||1;return a/all};
+const ORD_FIX={'الثاين':'الثاني','الثالث':'الثالث','الخامس':'الخامس'};
 function detectHeading(line){
  const s=line.trim();if(s.length>110||s.length<4)return null;
+ // دروس بصيغة «1-1 عنوان» أو «عنوان 1-1» (كتب التمارين): رقم الفصل-رقم الدرس.
+ {const a=s.match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})\s+([ء-ي][ء-ي\s،]{3,60})$/)||s.match(/^([ء-ي][ء-ي\s،]{3,60}?)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})$/);
+  if(a){const n1=a.length===4&&/^\d/.test(a[1])?[a[1],a[2],a[3]]:[a[3],a[2],a[1]],t=n1[2].trim();
+   if(+n1[0]<=15&&+n1[1]<=15&&t.split(/\s+/).length>=2&&!/[.:؟?]$/.test(t))return{type:'lesson',label:('الدرس '+n1[0]+'-'+n1[1]+': '+t).slice(0,80)}}}
  let m=s.match(LESSON_RE);if(m){
   // أرقام الدروس المركّبة (1-2) قد يعكسها استخراج PDF العربي، فنحذفها من التسمية إن وُجد عنوان للدرس.
   const num=D2L(m[1]).replace(/\s+/g,''),title=(m[2]||'').trim(),compound=/[-–ـ.]/.test(num);
   return{type:'lesson',label:(title&&compound?'الدرس: '+title:'الدرس '+num+(title?': '+title:'')).slice(0,80)};
  }
- m=s.match(UNIT_RE);if(m){const first=s.split(/\s+/)[0];return{type:'unit',label:((first==='الوحدة'?'الوحدة ':'الفصل ')+D2L(m[1])+(m[2]?': '+m[2].trim():'')).slice(0,80)}}
+ m=s.match(UNIT_RE);if(m){const first=s.split(/\s+/)[0];let t=(m[2]||'').trim(),n=ORD_FIX[m[1]]||m[1];
+  // العنوان يجب أن يكون كلمات عربية؛ وإلا فالسطر ليس عنوان فصل (جملة أو رموز).
+  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>7))t='';
+  if(!t&&/[^ء-ي0-9٠-٩\s]/.test(String(m[2]||'').trim()[0]||''))return null;
+  if(!t&&m[2]&&m[2].trim()&&ARW(m[2].trim())<.5)return null;
+  return{type:'unit',label:((first==='الوحدة'?'الوحدة ':'الفصل ')+D2L(n)+(t?': '+t:'')).slice(0,80)}}
  return null;
 }
 // pages: [{idx,lines:[...]}]. يزيل الترويسات المتكررة وأرقام الصفحات، ويكتشف رقم الصفحة المطبوع إن أمكن.
+
+// إصلاح عيب شائع في PDF الكتب: حرفا لام+ألف (لا، لأ، لإ، لآ) يُستخرجان بترتيب معكوس (ثلاث→ثالث، الأول→األول).
+const HAMZA_BARE=new Set('إلى إلا إله إلغاء إلكترون إلكترونات إلكتروني إلزام إلزامي إلحاق ألف ألوان ألقى ألم ألعاب أليس ألحق ألماني ألمانيا ألقاب ألمنيوم إلكترونية'.split(' '));
+// صيغ معكوسة شائعة في كتب الرياضيات والعلوم → الصحيحة (تُطبق على الجذع بعد نزع «ال» والحروف الملصقة).
+const LAM_FIX={'التربير':'التبرير','الربهان':'البرهان','ربهان':'برهان','تربير':'تبرير','املامس':'المماس','املامسات':'المماسات','واملامس':'والمماس','الثاين':'الثاني','اإلحدايث':'الإحداثي','الإحدايث':'الإحداثي','ثالث':'ثلاث','عالقة':'علاقة','عالقات':'علاقات','خالل':'خلال','كالم':'كلام','سالم':'سلام','أضالع':'أضلاع','تحويالت':'تحويلات','إطالق':'إطلاق','إصالح':'إصلاح','طاوالت':'طاولات','طاولة':'طاولة','زالزل':'زلازل','مالحة':'ملاحة','أسالك':'أسلاك','دوالب':'دولاب','تشكالن':'تشكلان','ثالثة':'ثلاثة','ثالثي':'ثلاثي','مالحظة':'ملاحظة','مالحظات':'ملاحظات','عالمة':'علامة','عالمات':'علامات','معادالت':'معادلات','تماثالت':'تماثلات','هالل':'هلال','حالل':'حلال','تالقي':'تلاقي','أعاله':'أعلاه','مالئم':'ملائم','مالئمة':'ملائمة','ماليين':'ملايين','يالحظ':'يلاحظ','نالحظ':'نلاحظ','الحظ':'لاحظ','الحظي':'لاحظي','ال':'لا','وال':'ولا','بال':'بلا','كال':'كلا','فال':'فلا','إال':'إلا','أال':'ألا','ألن':'لأن','ألنه':'لأنه','ألنها':'لأنها','ألنهم':'لأنهم','ألنني':'لأنني','ألنك':'لأنك','ألي':'لأي','ألحد':'لأحد','ألجل':'لأجل','ألخر':'لآخر','إليجاد':'لإيجاد','إلثبات':'لإثبات','إلجابة':'لإجابة','إلنشاء':'لإنشاء','إلكمال':'لإكمال','إلعطاء':'لإعطاء','إلصالح':'لإصلاح'};
+const PFX1=/^(و|ف|ب|ك|ل|لل|ال|وال|فال|بال|كال|ولل)/;
+// يعيد عدد المواضع التي تدل على العيب (للكشف) أو النص المصلَّح.
+function lamDefectCount(t){return(String(t).match(/ا[أإآ]ل|االلا|اال(?=[ء-ي])|[^ء-ي]لإل|لإل[ء-ي]/g)||[]).filter(x=>/ا[أإآ]ل|لإل/.test(x)).length}
+function fixLamAlef(line){
+ return String(line).replace(/[ء-يٱ]+/g,w=>{
+  let o=w;
+  o=o.replace(/ا([أإآ])ل/g,'ال$1');             // األول→الأول، اآلتية→الآتية، اإلجابة→الإجابة
+  o=o.replace(/لإل(?=[ء-ي])/g,'للإ').replace(/لأل(?=[ء-ي])/g,'للأ'); // لإلجابة→للإجابة
+  o=o.replace(/اال/g,'الا').replace(/يئ$/,'ئي').replace(/ايئ$/,'ائي');                      // االستقراء→الاستقراء، الحاالت→الحالات
+  // الكلمة كلها أو جذعها
+  const hit=(x)=>LAM_FIX[x];
+  if(hit(o))return hit(o);
+  const m=o.match(PFX1);let pre='',rest=o;if(m&&o.length>m[0].length+1){pre=m[0];rest=o.slice(pre.length)}
+  if(pre&&hit(rest)&&!(/^(ال|وال|فال|بال|كال)$/.test(pre)&&rest==='ثالث'))return pre+hit(rest);
+  if(pre.length>1){const p1=o[0];const r2=o.slice(1);if(hit(r2))return p1+hit(r2)}
+  // كلمة تبدأ بـ«أل/إل/آل» وليست من القائمة البيضاء: أصلها «لأ/لإ/لآ»
+  if(!pre&&/^[أإ]ل/.test(o)&&!HAMZA_BARE.has(o)&&!HAMZA_BARE.has(o.replace(/(ات|ها|ه|ية|ي)$/,'')))return'ل'+o[0]+o.slice(2);
+  return o;
+ });
+}
 function cleanPages(pagesIn){
- const pages=pagesIn.map(p=>({idx:p.idx,lines:p.lines.map(l=>String(l).normalize('NFKC').replace(/\s+([\u064B-\u065F\u0670])/g,'$1').replace(/\s+/g,' ').trim()).filter(Boolean)}));
+ let pages=pagesIn.map(p=>({idx:p.idx,lines:p.lines.map(l=>String(l).normalize('NFKC').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]/g,'').replace(/\s+([\u064B-\u065F\u0670])/g,'$1').replace(/\s+/g,' ').trim()).filter(Boolean)}));
+ // كشف عيب ترتيب لام-ألف على مستوى الكتاب كله ثم الإصلاح (لا نمسّ كتابًا سليم الاستخراج).
+ const lamHits=pages.reduce((n,p)=>n+lamDefectCount(p.lines.join(' ')),0),lamFixed=lamHits>=3;
+ if(lamFixed)pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(fixLamAlef)}));
+ // ترقيم البنود يظهر معكوسًا في أسطر الرموز («RT = TS )2» تصبح «2) RT = TS»).
+ pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>{const m=l.match(/^(.*\S)\s+\)\s*(\d{1,2})$/);return m&&(m[1].match(/\(/g)||[]).length===(m[1].match(/\)/g)||[]).length?m[2]+') '+m[1]:l})}));
  const N=pages.length,freq=new Map();
  for(const p of pages){const seen=new Set(p.lines.map(l=>AR(l).replace(/[\d٠-٩]+/g,'#').trim()).filter(Boolean));for(const k of seen)freq.set(k,(freq.get(k)||0)+1)}
  const limit=Math.max(4,Math.floor(N*.25));
@@ -152,8 +195,10 @@ function cleanPages(pagesIn){
  });
  let best=null,bc=0;for(const [o,c] of offsets)if(c>bc){best=o;bc=c}
  const usePrinted=best!=null&&bc>=Math.max(3,N*.3);
- return{pages:out.map(p=>({n:usePrinted?p.idx+best:p.idx,lines:p.lines})),printedOffset:usePrinted?best:null};
+ return{pages:out.map(p=>({n:usePrinted?p.idx+best:p.idx,lines:p.lines})),printedOffset:usePrinted?best:null,lamFixed};
 }
+const ORDS=['الاول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر'];
+function chapNo(u){const w=String(u||'').replace(/^(الفصل|الوحدة)\s+/,'').split(':')[0].trim();if(/^\d+$/.test(w))return +w;const i=ORDS.indexOf(AR(w).replace(/^ال/,'ال'));return i>=0?i+1:0}
 function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',lesson='',aiOutline=null}={}){
  const ai=aiOutline&&aiOutline.length?[...aiOutline].sort((a,b)=>a.p-b.p):null;let aiI=0;
  let curU=unit,curL=lesson;const out=[];let buf=[],bufP=null,bufU=curU,bufL=curL;const outline=[];
@@ -162,8 +207,15 @@ function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',le
   if(pg.n<1)continue; // غلاف ومقدمات قبل الصفحة الأولى المرقّمة
   const label=pg.n;
   if(ai){let moved=false;while(aiI<ai.length&&ai[aiI].p<=pg.n){const h=ai[aiI++];if(!moved){flush();moved=true}if(h.type==='unit'){curU=h.label;curL=lesson}else curL=h.label;outline.push({type:h.type,label:h.label,p:h.p})}if(moved){bufU=curU;bufL=curL}}
+  // صفحة فهرس المحتويات تحمل عناوين كثيرة: لا نبني منها فصولًا ودروسًا.
+  const hs=(autoHeadings&&!ai)?pg.lines.map(detectHeading):[],toc=new Set(hs.filter(x=>x&&x.type==='unit').map(x=>x.label.split(':')[0])).size>=2||new Set(hs.filter(x=>x&&x.type==='lesson').map(x=>x.label.split(':')[0])).size>=4;
   for(const line of pg.lines){
-   const h=(autoHeadings&&!ai)?detectHeading(line):null;
+   let h=(autoHeadings&&!ai&&!toc)?detectHeading(line):null;
+   // «a-b» قد يظهر معكوسًا في الاستخراج: رقم الفصل هو الذي يطابق الفصل الحالي.
+   if(h&&h.type==='lesson'){const mm=h.label.match(/^الدرس (\d+)-(\d+): (.*)$/),cn=chapNo(curU);if(mm&&cn&&+mm[1]!==cn&&+mm[2]===cn)h={type:'lesson',label:('الدرس '+mm[2]+'-'+mm[1]+': '+mm[3]).slice(0,80)}}
+   if(h&&h.type==='unit'&&curU&&curU.split(':')[0]===h.label.split(':')[0]){ // ترويسة الفصل تتكرر في كل صفحة: لا تبدأ فصلًا جديدًا
+    if(h.label.includes(':')&&!curU.includes(':')){curU=h.label;bufU=curU;const o=[...outline].reverse().find(x=>x.type==='unit');if(o)o.label=h.label}
+    continue}
    if(h){flush();if(h.type==='unit'){curU=h.label;curL=lesson}else curL=h.label;outline.push({type:h.type,label:h.label,p:label});bufU=curU;bufL=curL;continue}
    if(bufP==null){bufP=label;bufU=curU;bufL=curL}
    buf.push(line);
@@ -185,13 +237,29 @@ const revWord=w=>/[ء-ي]/.test(w)?[...w].reverse().join(''):w;
 const fixLetters=s=>s.split('\n').map(l=>l.split(' ').map(revWord).join(' ')).join('\n');
 const fixWordOrder=s=>s.split('\n').map(l=>l.split(' ').reverse().join(' ')).join('\n');
 
+// جودة صفحة عربية: نسبة الحروف العربية مقابل اللاتينية والرموز. الصفحة الرديئة تظهر فيها رموز لاتينية بلا معنى.
+const DIRM=/[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]/g;
+function pageScore(lines){
+ const t=lines.join(' ').replace(DIRM,'').normalize('NFKC'),chars=t.replace(/\s/g,'').length;
+ if(chars<40)return{ok:false,why:'empty',chars};
+ const ar=(t.match(/[ء-ي]/g)||[]).length,la=(t.match(/[A-Za-z]/g)||[]).length,dg=(t.match(/[0-9٠-٩]/g)||[]).length;
+ const share=ar/((ar+la)||1),symb=1-(ar+la+dg)/chars,odd=(t.match(/\ufffd|(?<=[ء-ي])\?|\?(?=[ء-ي])/g)||[]).length/chars;
+ const toks=t.split(/\s+/).filter(Boolean),single=toks.filter(x=>x.length===1&&!/[0-9٠-٩+\-=×÷()%.,:;؟?]/.test(x)).length/(toks.length||1);
+ const bad=odd>0.004||single>0.35||(chars>=60&&share<0.4)||symb>0.45;
+ return{ok:!bad,why:bad?'garbled':'',chars,share:Number(share.toFixed(2))};
+}
 // صفحة رديئة الاستخراج؟ يعيد سببًا ('empty' | 'garbled') أو ''.
-function badPage(lines){
- const text=lines.join(' '),chars=text.replace(/\s/g,'').length;
- if(chars<40)return'empty';
- const toks=text.split(/\s+/).filter(Boolean),single=toks.filter(t=>t.length===1&&!/[\d+\-=×÷()%.,:;؟?]/.test(t)).length/(toks.length||1);
- const odd=(text.match(/\ufffd|(?<=[\u0600-\u06FF])\?|\?(?=[\u0600-\u06FF])/g)||[]).length/chars;
- return odd>0.004||single>0.35?'garbled':'';
+function badPage(lines,{arabic=true}={}){
+ const r=pageScore(lines);if(r.ok)return'';
+ if(!arabic&&r.why==='garbled'){const t=lines.join(' '),odd=(t.match(/\ufffd/g)||[]).length;return odd?'garbled':''}
+ return r.why;
+}
+// صحة الكتاب كله: نسبة الصفحات السليمة بين الصفحات التي فيها نص (نتجاهل أول 3 صفحات: أغلفة).
+function bookHealth(pages,opt){
+ const body=pages.slice(3).filter(p=>p.lines.join('').replace(/\s/g,'').length>=40);
+ if(body.length<4)return{good:0,total:body.length,pct:null};
+ const good=body.filter(p=>!badPage(p.lines,opt)).length;
+ return{good,total:body.length,pct:Math.round(good/body.length*100)};
 }
 // يتحقق من فهرس اقترحه الذكاء: لا يقبل عنوانًا لا يظهر نصه قرب صفحته. يعيد null إن لم يوثق إلا القليل.
 function verifyOutline(entries,pages){
@@ -302,7 +370,8 @@ async function readPdf(file,onProg,mode,say2){
  if(mode==='force'||mode==='test')ocr=true;
  else{
   const first=Math.min(N,25);await readText(1,first);
-  if(mode==='auto'&&garbled(pages)){ocr=true;say2('النص مشوّه (رموز �): سأقرأ الصفحات بالتعرف الضوئي')}
+  const bh=bookHealth(pages,{arabic:true});
+  if(mode==='auto'&&(garbled(pages)||(bh.pct!=null&&bh.pct<50))){ocr=true;say2('النص المستخرج رديء (رموز غير مفهومة): سأقرأ الصفحات بالتعرف الضوئي')}
   else await readText(first+1,N);
  }
  if(ocr){
@@ -338,7 +407,7 @@ const aiSay=t=>{$('aim').textContent=t};
 $('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${j.used} من ${j.limit} صفحة؛ المتبقي ${j.left}.`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
 async function aiFixPages(file,pages,max,say2){
  const bad=pages.map((p,i)=>({i,why:badPage(p.lines)})).filter(x=>x.why);
- bad.sort((a,b)=>(a.why==='empty')-(b.why==='empty')||a.i-b.i);
+ bad.sort((a,b)=>(a.why==='empty')-(b.why==='empty')||(a.i<3)-(b.i<3)||a.i-b.i);
  const pick=bad.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:bad.length,tried:0,fixed:0,blank:0,quota:false,err:''};
  if(!pick.length)return res;
  const lib=await loadPdfJs(),task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}),doc=await task.promise;
@@ -406,9 +475,13 @@ $('read').onclick=async()=>{
    if(applied)tags.push(`<span class="tag w">${applied}</span>`);
    if(health.garbled||chars<1500)tags.push('<span class="tag b">النص المستخرج قليل أو مشوّه: قد يكون الملف صورًا ممسوحة (يحتاج OCR) ولن يفيد رفعه</span>');
    if(health.looksReversed&&!applied)tags.push('<span class="tag b">يبدو أن الحروف معكوسة: اختر «عكس حروف الكلمات»</span>');
+   const bhl=bookHealth(pg.map(p=>({idx:p.n,lines:p.lines})),{arabic:r.subject!=='eng'});
+   if(bhl.pct!=null)tags.push(`<span class="tag ${bhl.pct>=80?'':bhl.pct>=50?'w':'b'}">صفحات سليمة النص: ${bhl.pct}% (${bhl.good} من ${bhl.total})</span>`);
+   if(bhl.pct!=null&&bhl.pct<60)tags.push('<span class="tag b">أغلب الصفحات رموز غير مفهومة: اختر OCR «إجباري» أو وضع الذكاء «إعادة قراءة الصفحات الرديئة»</span>');
    st.innerHTML=tags.concat(aiTags).join('');
    out.push({r,chunks,outline,pages:pg});
-   const sampleTxt=chunks.slice(0,3).map(c=>`[${c.u||'—'} | ${c.l||'—'} | ص ${c.p}]\n${c.t.slice(0,300)}`).join('\n\n');
+   const mid=Math.floor(chunks.length/2),smp=chunks.length>8?[chunks[0],chunks[mid],chunks[mid+1]]:chunks.slice(0,3);
+   const sampleTxt=smp.map(c=>`[${c.u||'—'} | ${c.l||'—'} | ص ${c.p}]\n${c.t.slice(0,300)}`).join('\n\n');
    const outTxt=outline.slice(0,40).map(o=>`${o.type==='unit'?'■':'  •'} ${o.label} (ص ${o.p})`).join('\n');
    $('prev').insertAdjacentHTML('beforeend',`<details open><summary>${esc(r.title)} — عينة ما قُرئ</summary><pre>${esc(sampleTxt||'لا نص')}</pre>${outTxt?`<details><summary>الفهرس المكتشف</summary><pre>${esc(outTxt)}</pre></details>`:''}</details>`);
   }
