@@ -277,6 +277,36 @@ function verifyOutline(entries,pages){
 }
 /*END TEXT-LIB*/
 const $=s=>document.getElementById(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ===== إبقاء المهام الطويلة تعمل عند الانتقال لتبويب آخر أو تصغير المتصفح =====
+// المتصفح يبطّئ التبويبات الخلفية (مؤقتات كل دقيقة) وقد يجمّدها. نمنع ذلك بقفل ويب + صوت صامت + قفل الشاشة،
+// ونحذّر قبل الإغلاق، ونستعمل مؤقتًا من عامل (Worker) لا يتأثر بالتبطئة.
+const KEEP=(()=>{
+ let n=0,rel=null,ac=null,wl=null,tw=null,t0=0;
+ const bar=document.createElement('div');bar.id='keepbar';bar.hidden=true;bar.setAttribute('role','status');
+ bar.style.cssText='position:fixed;inset:auto 12px 12px 12px;z-index:50;background:#17191c;color:#f3f0e8;border-radius:10px;padding:10px 14px;font-weight:600;font-size:13px;line-height:1.6;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+ document.body.appendChild(bar);
+ const guard=e=>{e.preventDefault();e.returnValue='';return ''};
+ const lockWL=async()=>{try{if('wakeLock' in navigator&&document.visibilityState==='visible')wl=await navigator.wakeLock.request('screen')}catch{}};
+ const onVis=()=>{if(n)lockWL();show()};
+ const show=()=>{bar.hidden=!n;if(n){const hid=document.visibilityState==='hidden';bar.textContent='المهمة شغّالة'+(hid?' في الخلفية':'')+': تقدر تنتقل لتبويب آخر، لكن لا تغلق هذا التبويب حتى تنتهي.'}};
+ return{
+  on(){
+   if(n++)return;t0=Date.now();
+   try{if(navigator.locks)navigator.locks.request('mudrik-admin-job',()=>new Promise(r=>{rel=r}))}catch{}
+   try{const A=window.AudioContext||window.webkitAudioContext;if(A){ac=new A();const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0.0001;o.frequency.value=30;o.connect(g);g.connect(ac.destination);o.start();ac.resume&&ac.resume()}}catch{}
+   lockWL();addEventListener('beforeunload',guard);document.addEventListener('visibilitychange',onVis);show();
+  },
+  off(){
+   if(!n||--n)return;
+   try{rel&&rel()}catch{}rel=null;try{ac&&ac.close()}catch{}ac=null;try{wl&&wl.release()}catch{}wl=null;
+   removeEventListener('beforeunload',guard);document.removeEventListener('visibilitychange',onVis);show();
+  },
+  wrap(fn){return async function(...a){KEEP.on();try{return await fn.apply(this,a)}finally{KEEP.off()}}},
+  // مؤقت يعمل في عامل منفصل، فلا تبطّئه التبويبات الخلفية
+  sleep(ms){return new Promise(res=>{try{if(!tw){tw=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data.id),e.data.ms)'],{type:'text/javascript'})));tw.q=new Map();tw.n=0;tw.onmessage=e=>{const f=tw.q.get(e.data);if(f){tw.q.delete(e.data);f()}}}const id=++tw.n;tw.q.set(id,res);tw.postMessage({id,ms})}catch{setTimeout(res,ms)}})},
+ };
+})();
 const GRN={'1':'أول ثانوي','2':'ثاني ثانوي','3':'ثالث ثانوي'},SBN={math:'رياضيات',phys:'فيزياء',chem:'كيمياء',bio:'أحياء',envr:'علم البيئة'};
 const BASE='https://iencontent.ien.edu.sa/books/';
 const CATALOG=[
@@ -360,7 +390,7 @@ async function getOcr(say2){
 async function ocrPage(doc,i,sch){
  const pg=await doc.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
- let r=null;try{r=await Promise.race([sch.addJob('recognize',c),new Promise(z=>setTimeout(()=>z(null),90000))])}catch(e){r=null}
+ let r=null;try{r=await Promise.race([sch.addJob('recognize',c),KEEP.sleep(90000).then(()=>null)])}catch(e){r=null}
  c.width=c.height=0;pg.cleanup();
  return r&&r.data?String(r.data.text||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean):[];
 }
@@ -522,6 +552,7 @@ $('up').onclick=async()=>{
  }catch(e){say('تعذّر الرفع: '+(e&&e.message||e)+' — أعد المحاولة (الفهرس السابق ما زال يعمل).','bad')}
  $('up').disabled=false;$('read').disabled=false;
 };
+(()=>{for(const id of ['read','up'])if($(id)&&$(id).onclick)$(id).onclick=KEEP.wrap($(id).onclick)})();
 $('ta').onclick=async()=>{
  const q=$('tq').value.trim();if(!q)return;const out=$('tr');out.hidden=false;out.textContent='جارٍ السؤال…';
  try{
