@@ -141,10 +141,13 @@ function detectHeading(line){
    if(+n1[0]<=15&&+n1[1]<=15&&t.split(/\s+/).length>=2&&!/[.:؟?]$/.test(t))return{type:'lesson',label:('الدرس '+n1[0]+'-'+n1[1]+': '+t).slice(0,80)}}}
  let m=s.match(LESSON_RE);if(m){
   // أرقام الدروس المركّبة (1-2) قد يعكسها استخراج PDF العربي، فنحذفها من التسمية إن وُجد عنوان للدرس.
-  const num=D2L(m[1]).replace(/\s+/g,''),title=(m[2]||'').trim(),compound=/[-–ـ.]/.test(num);
+  const num=D2L(m[1]).replace(/\s+/g,''),compound=/[-–ـ.]/.test(num);let title=(m[2]||'').trim();
+  // عنوان فيه أرقام أو حروف لاتينية أو رموز (قراءة OCR تالفة) لا يُعتمد.
+  if(title&&(/[0-9٠-٩A-Za-z()=]/.test(title)||ARW(title)<.85)){title='';if(compound)return null}
   return{type:'lesson',label:(title&&compound?'الدرس: '+title:'الدرس '+num+(title?': '+title:'')).slice(0,80)};
  }
- m=s.match(UNIT_RE);if(m){const first=s.split(/\s+/)[0];let t=(m[2]||'').trim(),n=ORD_FIX[m[1]]||m[1];
+ m=s.match(UNIT_RE);if(m&&!(/^[\d٠-٩]+$/.test(m[1])||/^(ال)?(اول|أول|ثان|ثاين|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|حادي)/.test(m[1])))m=null;
+ if(m){const first=s.split(/\s+/)[0];let t=(m[2]||'').trim(),n=ORD_FIX[m[1]]||m[1];
   // العنوان يجب أن يكون كلمات عربية؛ وإلا فالسطر ليس عنوان فصل (جملة أو رموز).
   if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>7))t='';
   if(!t&&/[^ء-ي0-9٠-٩\s]/.test(String(m[2]||'').trim()[0]||''))return null;
@@ -477,6 +480,17 @@ async function aiFixPages(file,pages,max,say2){
  }finally{try{await task.destroy()}catch{}}
  return res;
 }
+
+// عرض المعادلات المقروءة (LaTeX) بشكلها الصحيح في المعاينة لتتأكد أن القراءة سليمة.
+let KXA=null;
+async function loadKXA(){if(KXA)return KXA;if(!document.getElementById('kxcss')){const l=document.createElement('link');l.id='kxcss';l.rel='stylesheet';l.href='/vendor/katex/katex.min.css';document.head.appendChild(l)}
+ await new Promise(r=>{const sc=document.createElement('script');sc.src='/vendor/katex/katex.min.js';sc.onload=r;sc.onerror=r;document.head.appendChild(sc)});KXA=window.katex||null;return KXA}
+async function showMath(chunks){
+ const eq=[];for(const c of chunks){for(const m of String(c.t).matchAll(/\$\$([\s\S]{1,300}?)\$\$|\$([^\s$][^$\n]{0,150}?[^\s$])\$/g)){eq.push({t:(m[1]||m[2]).trim(),p:c.p});if(eq.length>=8)break}if(eq.length>=8)break}
+ if(!eq.length)return;const k=await loadKXA();if(!k)return;
+ const rows=eq.map(e=>{let h;try{h=k.renderToString(e.t,{throwOnError:false,strict:'ignore',trust:false})}catch{h=esc(e.t)}return `<div style="display:flex;gap:10px;align-items:center;margin:4px 0"><span dir="ltr" style="min-width:55%">${h}</span><small dir="ltr" style="color:#666">ص ${esc(e.p)} · ${esc(e.t.slice(0,60))}</small></div>`}).join('');
+ $('prev').insertAdjacentHTML('beforeend',`<details open><summary>معادلات مقروءة (${eq.length}) — تأكد أنها تبدو صحيحة</summary>${rows}</details>`)}
+window.showMath=showMath;
 async function aiOutlineFor(pages){
  const txt=pages.slice(0,14).map(p=>p.lines.join('\n')).join('\n---\n').slice(0,7000);if(txt.length<120)return null;
  const j=await call({action:'ai_outline',text:txt});return Array.isArray(j.outline)&&j.outline.length?j.outline:null;
@@ -538,6 +552,7 @@ $('read').onclick=async()=>{
    const sampleTxt=smp.map(c=>`[${c.u||'—'} | ${c.l||'—'} | ص ${c.p}]\n${c.t.slice(0,300)}`).join('\n\n');
    const outTxt=outline.slice(0,40).map(o=>`${o.type==='unit'?'■':'  •'} ${o.label} (ص ${o.p})`).join('\n');
    $('prev').insertAdjacentHTML('beforeend',`<details open><summary>${esc(r.title)} — عينة ما قُرئ</summary><pre>${esc(sampleTxt||'لا نص')}</pre>${outTxt?`<details><summary>الفهرس المكتشف</summary><pre>${esc(outTxt)}</pre></details>`:''}</details>`);
+   showMath(chunks).catch(()=>{});
   }
   built=out;$('up').disabled=testOnly||!out.some(o=>o.chunks.length);say((testOnly?'هذي تجربة فقط ولن تُرفع: إذا العينة سليمة غيّر الخيار إلى «تلقائي» أو «إجباري» وأعد القراءة. ':'')+'انتهت القراءة. راجع العينة: إذا كانت الجمل العربية سليمة وأرقام الصفحات منطقية، أكّد وارفع.','ok');
  }catch(e){say('تعذّرت قراءة الملف: '+(e&&e.message||e),'bad')}
