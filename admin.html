@@ -138,7 +138,7 @@ const LESSON_RE=/^\s*(?:الدرس|درس)\s+([\d٠-٩]+(?:\s*[-–ـ.]\s*[\d٠-
 const ARW=t=>{const a=(t.match(/[ء-ي]/g)||[]).length,all=t.replace(/[\s:：\-–.]/g,'').length||1;return a/all};
 const ORD_FIX={'الثاين':'الثاني','الثالث':'الثالث','الخامس':'الخامس'};
 // عنوان مشوّه من OCR: كلمات مقطّعة (حرف/حرفان) أو حروف متكررة بلا معنى.
-const JUNK_T=t=>{const w=String(t||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return false;const short=w.filter(x=>x.replace(/[^ء-ي]/g,'').length<=2).length;return short/w.length>=.4||/(ا{2,}|ـ|\b[ء-ي]\b.*\b[ء-ي]\b)/.test(t)};
+const JUNK_T=t=>{const w=String(t||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return false;if(!/^[ء-ي]/.test(String(t).trim())||/[؛.؟?!]/.test(t)||w.some(x=>/^(هذا|هذه|ستبرهن|سوف|ستتعلم|يمكنك|الذي|التي)$/.test(x))||/(في|هذا|هذه) الدرس/.test(t))return true;const short=w.filter(x=>x.replace(/[^ء-ي]/g,'').length<=2).length;return short/w.length>=.4||/(ا{2,}|ـ|\b[ء-ي]\b.*\b[ء-ي]\b)/.test(t)};
 function detectHeading(line){
  const s=line.trim();if(s.length>110||s.length<4)return null;
  // دروس بصيغة «1-1 عنوان» أو «عنوان 1-1» (كتب التمارين): رقم الفصل-رقم الدرس.
@@ -156,7 +156,7 @@ function detectHeading(line){
  m=s.match(UNIT_RE);if(m&&!(/^[\d٠-٩]+$/.test(m[1])||/^(ال)?(اول|أول|ثان|ثاين|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|حادي)/.test(m[1])))m=null;
  if(m){const first=s.split(/\s+/)[0];let t=(m[2]||'').trim(),n=ORD_FIX[m[1]]||m[1];
   // العنوان يجب أن يكون كلمات عربية؛ وإلا فالسطر ليس عنوان فصل (جملة أو رموز).
-  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>7||JUNK_T(t)))t='';
+  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>6||JUNK_T(t)))t='';
   if(!t&&/[^ء-ي0-9٠-٩\s]/.test(String(m[2]||'').trim()[0]||''))return null;
   if(!t&&m[2]&&m[2].trim()&&ARW(m[2].trim())<.5)return null;
   return{type:'unit',label:((first==='الوحدة'?'الوحدة ':'الفصل ')+D2L(n)+(t?': '+t:'')).slice(0,80)}}
