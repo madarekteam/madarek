@@ -106,6 +106,7 @@ function cleanPages(pagesIn){
  // كشف عيب ترتيب لام-ألف على مستوى الكتاب كله ثم الإصلاح (لا نمسّ كتابًا سليم الاستخراج).
  const lamHits=pages.reduce((n,p)=>n+lamDefectCount(p.lines.join(' ')),0),lamFixed=lamHits>=3;
  if(lamFixed)pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(fixLamAlef)}));
+ pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(fixFormulas)}));
  // ترقيم البنود يظهر معكوسًا في أسطر الرموز («RT = TS )2» تصبح «2) RT = TS»).
  pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>{const m=l.match(/^(.*\S)\s+\)\s*(\d{1,2})$/);return m&&(m[1].match(/\(/g)||[]).length===(m[1].match(/\)/g)||[]).length?m[2]+') '+m[1]:l})}));
  const N=pages.length,freq=new Map();
@@ -181,6 +182,25 @@ function badPage(lines,{arabic=true}={}){
  return r.why;
 }
 // صحة الكتاب كله: نسبة الصفحات السليمة بين الصفحات التي فيها نص (نتجاهل أول 3 صفحات: أغلفة).
+
+// ===== صيغ كيميائية مشوّهة من OCR =====
+// نصلح فقط ما نتأكد منه (الصفر بدل O داخل الصيغة)، ونعدّ الرموز المشبوهة لنرسل صفحتها لقراءة الذكاء.
+const FTOK=/[A-Za-z0-9(),;]{3,}/g;
+function fixFormulas(line){
+ return String(line).replace(FTOK,t=>{
+  if(!/[A-Z]/.test(t)||!/[A-Za-z]/.test(t))return t;
+  // (0H) أو Na0H أو K0H: الصفر قبل H أو ) وليس بعد رقم → حرف O
+  return t.replace(/(?<![0-9])0(?=H\b|H\)|H[0-9]|\))/g,'O').replace(/(?<=\()0(?=[A-Z])/g,'O');
+ });
+}
+function formulaSuspect(lines){
+ let n=0;
+ for(const l of lines)for(const t of (String(l).match(FTOK)||[])){
+  if(!/^[A-Z]/.test(t)||t.length<3||/^([A-Z][,;])+[A-Z]?$/.test(t))continue;
+  if(/[A-Za-z0-9][,;]([A-Z]|$)/.test(t)||/[,;]$/.test(t)&&/[A-Z]/.test(t.slice(1))||/^H[o][A-Z]/.test(t))n++;
+ }
+ return n;
+}
 function bookHealth(pages,opt){
  const body=pages.slice(3).filter(p=>p.lines.join('').replace(/\s/g,'').length>=40);
  if(body.length<4)return{good:0,total:body.length,pct:null};
@@ -200,4 +220,4 @@ function verifyOutline(entries,pages){
 }
 /*END TEXT-LIB*/
 
-export{AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount};
+export{AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect};
