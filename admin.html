@@ -183,6 +183,7 @@ function cleanPages(pagesIn){
  // كشف عيب ترتيب لام-ألف على مستوى الكتاب كله ثم الإصلاح (لا نمسّ كتابًا سليم الاستخراج).
  const lamHits=pages.reduce((n,p)=>n+lamDefectCount(p.lines.join(' ')),0),lamFixed=lamHits>=3;
  if(lamFixed)pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(fixLamAlef)}));
+ pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(fixFormulas)}));
  // ترقيم البنود يظهر معكوسًا في أسطر الرموز («RT = TS )2» تصبح «2) RT = TS»).
  pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>{const m=l.match(/^(.*\S)\s+\)\s*(\d{1,2})$/);return m&&(m[1].match(/\(/g)||[]).length===(m[1].match(/\)/g)||[]).length?m[2]+') '+m[1]:l})}));
  const N=pages.length,freq=new Map();
@@ -258,6 +259,25 @@ function badPage(lines,{arabic=true}={}){
  return r.why;
 }
 // صحة الكتاب كله: نسبة الصفحات السليمة بين الصفحات التي فيها نص (نتجاهل أول 3 صفحات: أغلفة).
+
+// ===== صيغ كيميائية مشوّهة من OCR =====
+// نصلح فقط ما نتأكد منه (الصفر بدل O داخل الصيغة)، ونعدّ الرموز المشبوهة لنرسل صفحتها لقراءة الذكاء.
+const FTOK=/[A-Za-z0-9(),;]{3,}/g;
+function fixFormulas(line){
+ return String(line).replace(FTOK,t=>{
+  if(!/[A-Z]/.test(t)||!/[A-Za-z]/.test(t))return t;
+  // (0H) أو Na0H أو K0H: الصفر قبل H أو ) وليس بعد رقم → حرف O
+  return t.replace(/(?<![0-9])0(?=H\b|H\)|H[0-9]|\))/g,'O').replace(/(?<=\()0(?=[A-Z])/g,'O');
+ });
+}
+function formulaSuspect(lines){
+ let n=0;
+ for(const l of lines)for(const t of (String(l).match(FTOK)||[])){
+  if(!/^[A-Z]/.test(t)||t.length<3||/^([A-Z][,;])+[A-Z]?$/.test(t))continue;
+  if(/[A-Za-z0-9][,;]([A-Z]|$)/.test(t)||/[,;]$/.test(t)&&/[A-Z]/.test(t.slice(1))||/^H[o][A-Z]/.test(t))n++;
+ }
+ return n;
+}
 function bookHealth(pages,opt){
  const body=pages.slice(3).filter(p=>p.lines.join('').replace(/\s/g,'').length>=40);
  if(body.length<4)return{good:0,total:body.length,pct:null};
@@ -384,7 +404,7 @@ async function getOcr(say2){
  const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1));
  say2(`جارٍ تحميل نموذج العربية والإنجليزية (مرة واحدة، قد يأخذ دقيقة) · ${n} معالجات متوازية…`);
  const sch=Tesseract.createScheduler();
- for(let k=0;k<n;k++)sch.addWorker(await Tesseract.createWorker('ara+eng'));
+ const ws=await Promise.all(Array.from({length:n},()=>Tesseract.createWorker('ara+eng')));ws.forEach(w=>sch.addWorker(w));
  sch.__n=n;ocrSched=sch;return sch;
 }
 async function ocrPage(doc,i,sch){
@@ -439,8 +459,9 @@ $('files').onchange=e=>{
 const aiSay=t=>{$('aim').textContent=t};
 $('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${j.used} من ${j.limit} صفحة؛ المتبقي ${j.left}.`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
 async function aiFixPages(file,pages,max,say2){
- const bad=pages.map((p,i)=>({i,why:badPage(p.lines)})).filter(x=>x.why);
- bad.sort((a,b)=>(a.why==='empty')-(b.why==='empty')||(a.i<3)-(b.i<3)||a.i-b.i);
+ // الصفحات الرديئة أولًا، ثم صفحات الصيغ الكيميائية المشوهة (الأكثر تشويهًا أولًا).
+ const bad=pages.map((p,i)=>({i,why:badPage(p.lines)||(formulaSuspect(p.lines)>=2?'formula':null),fs:formulaSuspect(p.lines)})).filter(x=>x.why);
+ bad.sort((a,b)=>(a.why==='formula')-(b.why==='formula')||(a.why==='empty')-(b.why==='empty')||(a.i<3)-(b.i<3)||(a.why==='formula'?b.fs-a.fs:0)||a.i-b.i);
  const pick=bad.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:bad.length,tried:0,fixed:0,blank:0,quota:false,err:''};
  if(!pick.length)return res;
  const lib=await loadPdfJs(),task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}),doc=await task.promise;
