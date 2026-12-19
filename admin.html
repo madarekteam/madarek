@@ -36,7 +36,9 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <label>اكتشاف الوحدات والدروس<select id="auto"><option value="1">تلقائي (موصى به)</option><option value="0">بدون (حسب الصفحات فقط)</option></select></label>
 <label>إصلاح اتجاه النص العربي<select id="fix"><option value="auto">تلقائي</option><option value="none">بدون</option><option value="letters">عكس حروف الكلمات</option><option value="words">عكس ترتيب كلمات السطر</option></select></label>
 <label>التعرف الضوئي (OCR) للكتب المشوّهة<select id="ocr"><option value="auto">تلقائي: يُستخدم إذا النص مشوّه</option><option value="test">تجربة: 3 صفحات فقط (لا يُرفع)</option><option value="force">إجباري لكل الصفحات (بطيء)</option><option value="none">بدون</option></select></label>
+<label>جودة التعرف الضوئي<select id="ocrq"><option value="fast">سريع</option><option value="balanced" selected>متوازن</option><option value="best">دقيق (أبطأ)</option></select></label>
 <label>فرق رقم الصفحة (اختياري)<input id="off" inputmode="numeric" placeholder="تلقائي"></label>
+<div class="hint" style="grid-column:1/-1">القراءة تُحفظ تلقائيًا في متصفحك: لو انقطعت أو أغلقت الصفحة تكمل من حيث وقفت. <button type="button" class="g" id="clrcache" style="padding:5px 14px;margin:0 6px;font-size:.85rem">مسح الذاكرة المحفوظة</button></div>
 </div>
 <div class="c" style="background:#f4f7ff;border:1px solid #c9d6ff;margin:12px 0"><h2 style="font-size:1rem;margin:0 0 6px">قارئ الكتب بالذكاء الاصطناعي</h2>
 <p class="s" style="margin:0 0 8px">يفحص جودة القراءة، ويرتّب الوحدات والدروس من فهرس الكتاب، ويعيد قراءة الصفحات الرديئة أو الممسوحة من صورتها. يعمل بعد مفتاح الإدارة، ويستهلك من حصة الذكاء المجانية اليومية.</p>
@@ -79,6 +81,8 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <p class="s">تنبيه: هذه الأداة لا تتصل بحساب عين ولا تسحب الكتب تلقائيًا. ارفع فقط ما يحق لمدرستكم استخدامه. القراءة من PDF تتم داخل متصفحك، ولا يُرسل للخادم إلا النص المستخرج وفهرسه. الاستثناء: في وضع «إعادة قراءة الصفحات الرديئة» تُرسل صور الصفحات الرديئة فقط (بحد أقصى المحدد) إلى الذكاء الاصطناعي ليقرأها، ولا تُحفظ الصور. الصور والرسومات نفسها لا تُحفظ في فهرس مُدرك.</p>
 </main>
 <script type="module">
+// المتصفح يوقف requestAnimationFrame كليًا في التبويب الخلفي، فيتجمّد رسم الصفحات (pdf.js) وتتباطأ القراءة جدًا. نستبدله بمجدوِل لا يتأثر بالخلفية.
+{const mc=new MessageChannel(),q=[];mc.port1.onmessage=()=>{const f=q.splice(0);f.forEach(cb=>{try{cb(performance.now())}catch(e){console.error(e)}})};window.requestAnimationFrame=cb=>{q.push(cb);if(q.length===1)mc.port2.postMessage(0);return q.length};window.cancelAnimationFrame=()=>{}}
 /*TEXT-LIB*/
 const DIAC=/[ً-ٰٟـ]/g;
 const AR=s=>String(s==null?'':s).normalize('NFKC').replace(DIAC,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
@@ -401,47 +405,83 @@ function itemsToLines(items){
  }).filter(Boolean);
 }
 let ocrSched=null,stopFlag=false;
+const TESS='vendor/tess/',abs=u=>new URL(u,location.href).href;
+// ===== ذاكرة قراءة دائمة (IndexedDB): تكمل القراءة من حيث توقفت بعد انقطاع أو إغلاق الصفحة =====
+const IDB={db:null,async open(){if(this.db)return this.db;this.db=await new Promise((ok,no)=>{const r=indexedDB.open('mudrik-reader',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});return this.db},
+ async get(k){try{const d=await this.open();return await new Promise(ok=>{const q=d.transaction('b').objectStore('b').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch{return null}},
+ async put(k,v){try{const d=await this.open();await new Promise(ok=>{const t=d.transaction('b','readwrite');t.objectStore('b').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch{}},
+ async clear(){try{const d=await this.open();await new Promise(ok=>{const t=d.transaction('b','readwrite');t.objectStore('b').clear();t.oncomplete=ok;t.onerror=ok})}catch{}}};
+const ckey=(f,q)=>`${f.name}|${f.size}|${f.lastModified}|${q||''}`;
+const OCRQ={fast:1.3,balanced:1.7,best:2.2};
+const ocrScale=()=>OCRQ[($('ocrq')&&$('ocrq').value)||'balanced']||1.7;
 async function getOcr(say2){
  if(ocrSched)return ocrSched;
- if(!window.Tesseract){say2('جارٍ تحميل أداة التعرف الضوئي (مرة واحدة)…');await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('تعذّر تحميل أداة التعرف الضوئي. تأكد من الإنترنت وأعد المحاولة'));document.head.appendChild(sc)})}
- const n=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1));
- say2(`جارٍ تحميل نموذج العربية والإنجليزية (مرة واحدة، قد يأخذ دقيقة) · ${n} معالجات متوازية…`);
+ let local=true;
+ if(!window.Tesseract){say2('جارٍ تحميل أداة التعرف الضوئي…');
+  await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=TESS+'tesseract.min.js';sc.onload=ok;sc.onerror=()=>{local=false;const s2=document.createElement('script');s2.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s2.onload=ok;s2.onerror=()=>no(new Error('تعذّر تحميل أداة التعرف الضوئي. تأكد من الإنترنت وأعد المحاولة'));document.head.appendChild(s2)};document.head.appendChild(sc)});}
+ const n=Math.max(1,Math.min(6,(navigator.hardwareConcurrency||4)-1));
+ say2(`جارٍ تجهيز نموذج العربية والإنجليزية · ${n} معالجات متوازية…`);
  const sch=Tesseract.createScheduler();
- const ws=await Promise.all(Array.from({length:n},()=>Tesseract.createWorker('ara+eng')));ws.forEach(w=>sch.addWorker(w));
+ const opt=local?{workerPath:abs(TESS+'worker.min.js'),corePath:abs(TESS+'core'),langPath:abs(TESS+'lang'),gzip:true,workerBlobURL:false}:{};
+ const ws=await Promise.all(Array.from({length:n},()=>Tesseract.createWorker('ara+eng',1,opt)));ws.forEach(w=>sch.addWorker(w));
  sch.__n=n;ocrSched=sch;return sch;
 }
+// intent:'print' مهم: بدونه يعتمد رسم pdf.js على requestAnimationFrame الذي يتوقف كليًا في التبويب الخلفي.
+async function renderPage(pg,scale){
+ const vp=pg.getViewport({scale}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+ await pg.render({canvasContext:c.getContext('2d'),viewport:vp,intent:'print'}).promise;return c;
+}
 async function ocrPage(doc,i,sch){
- const pg=await doc.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
- await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
- let r=null;try{r=await Promise.race([sch.addJob('recognize',c),KEEP.sleep(90000).then(()=>null)])}catch(e){r=null}
+ const pg=await doc.getPage(i),c=await renderPage(pg,ocrScale());
+ let r=null;try{r=await Promise.race([sch.addJob('recognize',c),KEEP.sleep(120000).then(()=>null)])}catch(e){r=null}
  c.width=c.height=0;pg.cleanup();
- return r&&r.data?String(r.data.text||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean):[];
+ return{lines:r&&r.data?String(r.data.text||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean):[],conf:r&&r.data?Math.round(r.data.confidence||0):0};
 }
 const garbled=pages=>{const smp=pages.map(p=>p.lines.join('')).join('');const ar=(smp.match(/[؀-ۿ]/g)||[]).length,bad=(smp.match(/\ufffd|(?<=[\u0600-\u06FF])\?|\?(?=[\u0600-\u06FF])/g)||[]).length;return ar>200&&bad/ar>0.003};
 async function readPdf(file,onProg,mode,say2){
  const lib=await loadPdfJs(),data=new Uint8Array(await file.arrayBuffer());
- const task=lib.getDocument({data,isEvalSupported:false}),doc=await task.promise;let pages=[],ocr=false,testOnly=false;
+ const task=lib.getDocument({data,isEvalSupported:false}),doc=await task.promise;let pages=[],ocr=false,ocrSome=false,testOnly=false;
  const N=doc.numPages;stopFlag=false;
+ const ck=ckey(file,Math.round(ocrScale()*10));let cache=(await IDB.get(ck))||{};cache.ocr=cache.ocr||{};
  const readText=async(a,b)=>{for(let i=a;i<=b;i++){if(stopFlag)throw new Error('أوقفت القراءة');const pg=await doc.getPage(i),tc=await pg.getTextContent();pages.push({idx:i,lines:itemsToLines(tc.items)});pg.cleanup();onProg(i,N,'قراءة النص')}};
- if(mode==='force'||mode==='test')ocr=true;
- else{
+ // OCR لقائمة صفحات بالتوازي، مع حفظ كل صفحة فور انتهائها (لو انقطع الاتصال يكمل من حيث وقف).
+ const ocrList=async(list,label)=>{
+  const sch=await getOcr(say2),t0=Date.now(),res=new Array(list.length);let next=0,done=0,cached=0,lastSave=Date.now();
+  const run=async()=>{for(;;){if(stopFlag)return;const k=next++;if(k>=list.length)return;const idx=list[k];
+   let o=cache.ocr[idx];if(o)cached++;else{o=await ocrPage(doc,idx,sch);if(o.lines.length){cache.ocr[idx]=o;if(Date.now()-lastSave>4000){lastSave=Date.now();IDB.put(ck,cache)}}}
+   res[k]={idx,lines:o.lines,conf:o.conf};done++;
+   const fresh=done-cached,per=fresh>0?(Date.now()-t0)/fresh:0,left=per?Math.ceil(per*(list.length-done)/60000):0;
+   onProg(done,list.length,label+(cached?` (${cached} محفوظة)`:'')+(left>0?` · باقي نحو ${left} دقيقة`:''))}};
+  await Promise.all(Array.from({length:sch.__n||1},run));
+  await IDB.put(ck,cache);
+  if(stopFlag)throw new Error('أوقفت القراءة');
+  if(cached)say2(`استأنفت: ${cached} صفحة كانت محفوظة من قراءة سابقة فلم أُعدها`);
+  return res.filter(Boolean);
+ };
+ const all=()=>Array.from({length:N},(_,i)=>i+1);
+ if(mode==='force'||mode==='test'){
+  ocr=true;let list=all();if(mode==='test'){testOnly=true;list=[];const m=Math.max(1,Math.floor(N/2)-1);for(let k=0;k<3&&m+k<=N;k++)list.push(m+k)}
+  pages=await ocrList(list,'تعرّف ضوئي');
+ }else{
   const first=Math.min(N,25);await readText(1,first);
   const bh=bookHealth(pages,{arabic:true});
-  if(mode==='auto'&&(garbled(pages)||(bh.pct!=null&&bh.pct<50))){ocr=true;say2('النص المستخرج رديء (رموز غير مفهومة): سأقرأ الصفحات بالتعرف الضوئي')}
-  else await readText(first+1,N);
- }
- if(ocr){
-  const sch=await getOcr(say2);pages=[];
-  let list=[];if(mode==='test'){testOnly=true;const m=Math.max(1,Math.floor(N/2)-1);for(let k=0;k<3&&m+k<=N;k++)list.push(m+k)}else for(let i=1;i<=N;i++)list.push(i);
-  const t0=Date.now(),res=new Array(list.length);let next=0,done=0;
-  const run=async()=>{for(;;){if(stopFlag)return;const k=next++;if(k>=list.length)return;res[k]={idx:list[k],lines:await ocrPage(doc,list[k],sch)};done++;
-   const per=(Date.now()-t0)/done,left=Math.ceil(per*(list.length-done)/60000);onProg(done,list.length,'تعرّف ضوئي'+(left>0?` · باقي نحو ${left} دقيقة`:''))}};
-  await Promise.all(Array.from({length:sch.__n||1},run));
-  if(stopFlag)throw new Error('أوقفت القراءة');
-  pages=res.filter(Boolean);
+  if(mode==='auto'&&(garbled(pages)||(bh.pct!=null&&bh.pct<50))){
+   ocr=true;say2('النص المستخرج رديء (رموز غير مفهومة): سأقرأ الصفحات بالتعرف الضوئي');pages=await ocrList(all(),'تعرّف ضوئي');
+  }else{
+   await readText(first+1,N);
+   // كتاب نصه سليم عمومًا: نعيد قراءة الصفحات التالفة فقط بالتعرف الضوئي بدل الكتاب كله.
+   if(mode==='auto'){
+    const badIdx=pages.map((p,i)=>({i,why:badPage(p.lines)})).filter(x=>x.why&&x.why!=='empty').map(x=>x.i);
+    if(badIdx.length&&badIdx.length<=N*.5){
+     say2(`${badIdx.length} صفحة تالفة النص من ${N}: سأقرأ هذي فقط بالتعرف الضوئي (باقي الكتاب نصه سليم)`);
+     const got=await ocrList(badIdx.map(i=>pages[i].idx),'تعرّف ضوئي للصفحات التالفة');ocrSome=true;
+     for(const g of got)if(g.lines.length>=2){const j=pages.findIndex(p=>p.idx===g.idx);if(j>=0)pages[j]={idx:g.idx,lines:g.lines,conf:g.conf,ocrFixed:true}}
+    }
+   }
+  }
  }
  try{await task.destroy()}catch{}
- return {pages,ocr,testOnly};
+ return {pages,ocr,ocrSome,testOnly,ck};
 }
 function renderRows(){
  $('rows').innerHTML=rows.map((r,i)=>`<div class="fr"><b>${esc(r.file.name)}</b>
@@ -461,23 +501,33 @@ $('files').onchange=e=>{
 };
 const aiSay=t=>{$('aim').textContent=t};
 $('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${j.used} من ${j.limit} صفحة؛ المتبقي ${j.left}.`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
+// صفحة فيها معادلات كثيرة (رموز العمليات مع أرقام): نقرؤها بالذكاء لأن OCR والنص الخام يخربان الكسور والأسس.
+const mathScore=lines=>lines.filter(l=>/[=<>≤≥±×÷√∑∫^]|\d\s*[/+\-]\s*\d/.test(l)&&/\d/.test(l)).length;
 async function aiFixPages(file,pages,max,say2){
- // الصفحات الرديئة أولًا، ثم صفحات الصيغ الكيميائية المشوهة (الأكثر تشويهًا أولًا).
- const bad=pages.map((p,i)=>({i,why:badPage(p.lines)||(formulaSuspect(p.lines)>=2?'formula':null),fs:formulaSuspect(p.lines)})).filter(x=>x.why);
- bad.sort((a,b)=>(a.why==='formula')-(b.why==='formula')||(a.why==='empty')-(b.why==='empty')||(a.i<3)-(b.i<3)||(a.why==='formula'?b.fs-a.fs:0)||a.i-b.i);
- const pick=bad.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:bad.length,tried:0,fixed:0,blank:0,quota:false,err:''};
+ const ck=ckey(file,'ai');let cache=(await IDB.get(ck))||{ai:{}};cache.ai=cache.ai||{};
+ // نتائج الذكاء المحفوظة من أيام سابقة تُطبَّق أولًا فلا تُقرأ الصفحة مرتين ولا تستهلك الحصة.
+ let reused=0;pages.forEach((p,i)=>{const c=cache.ai[p.idx];if(c&&c.length){pages[i]={idx:p.idx,lines:c.slice(),aiDone:true};reused++}});
+ const cand=pages.map((p,i)=>{if(p.aiDone)return null;const why=badPage(p.lines),fs=formulaSuspect(p.lines),ms=mathScore(p.lines),lowc=p.conf&&p.conf<70;
+  const kind=why&&why!=='empty'?'bad':fs>=2?'formula':ms>=5?'math':lowc&&p.lines.length>2?'lowconf':why==='empty'?'empty':null;
+  return kind?{i,why:kind,sc:fs*3+ms}:null}).filter(Boolean);
+ const rank={bad:0,formula:1,math:2,lowconf:3,empty:4};
+ cand.sort((a,b)=>rank[a.why]-rank[b.why]||(a.i<3)-(b.i<3)||b.sc-a.sc||a.i-b.i);
+ const pick=cand.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:cand.length,tried:0,fixed:0,blank:0,quota:false,err:'',reused,math:cand.filter(x=>x.why==='math'||x.why==='formula').length};
  if(!pick.length)return res;
  const lib=await loadPdfJs(),task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}),doc=await task.promise;
- try{
-  for(const {i} of pick){
-   if(stopFlag)break;const idx=pages[i].idx;say2(`الذكاء يقرأ صفحة ${idx}… (${res.tried+1} من ${pick.length})`);
-   const pg=await doc.getPage(idx),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,1600/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');
-   c.width=Math.round(vp.width);c.height=Math.round(vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-   let img=c.toDataURL('image/jpeg',.72);if(img.length>1.2e6)img=c.toDataURL('image/jpeg',.55);c.width=c.height=0;pg.cleanup();res.tried++;
-   try{const j=await call({action:'ai_ocr',image:img,n:idx});if(j.blank){res.blank++;if(pages[i].lines.join('').length<40)pages[i].lines=[]}else if(j.text){pages[i].lines=j.text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);res.fixed++}}
-   catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;break}res.err=m;if(res.err&&res.tried>=3&&!res.fixed)break}
-  }
- }finally{try{await task.destroy()}catch{}}
+ let next=0,stop=false;
+ const one=async()=>{for(;;){
+  if(stopFlag||stop)return;const k=next++;if(k>=pick.length)return;const {i}=pick[k],idx=pages[i].idx;
+  say2(`الذكاء يقرأ صفحة ${idx}… (${res.tried+1} من ${pick.length})`);
+  const pg=await doc.getPage(idx),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,1600/Math.max(v0.width,v0.height)),c=await renderPage(pg,sc);
+  let img=c.toDataURL('image/jpeg',.72);if(img.length>1.2e6)img=c.toDataURL('image/jpeg',.55);c.width=c.height=0;pg.cleanup();res.tried++;
+  try{const j=await call({action:'ai_ocr',image:img,n:idx});
+   if(j.blank){res.blank++;if(pages[i].lines.join('').length<40)pages[i].lines=[]}
+   else if(j.text){const ls=j.text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);pages[i]={idx,lines:ls,aiDone:true};cache.ai[idx]=ls;res.fixed++;IDB.put(ck,cache)}}
+  catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;stop=true;return}res.err=m;if(res.err&&res.tried>=3&&!res.fixed){stop=true;return}}
+ }};
+ try{await Promise.all([one(),one(),one()])}finally{try{await task.destroy()}catch{}}
+ await IDB.put(ck,cache);
  return res;
 }
 
@@ -500,6 +550,7 @@ async function aiReviewFor(pg){
  for(let t=0;t<k;t++){const p=withText[Math.floor((t+.5)*withText.length/k)];sample.push({n:p.n,t:p.lines.join('\n').slice(0,1100)})}
  return (await call({action:'ai_review',pages:sample})).review||null;
 }
+$('clrcache').onclick=async()=>{await IDB.clear();say('تم مسح الذاكرة المحفوظة.','ok')};
 $('read').onclick=async()=>{
  const bar=$('bar'),fill=bar.firstElementChild;bar.hidden=false;$('read').disabled=true;$('stop').hidden=false;$('stop').onclick=()=>{stopFlag=true;say('جارٍ الإيقاف…')};$('up').disabled=true;$('prev').innerHTML='';say('');
  const out=[];let testOnly=false;
@@ -510,14 +561,15 @@ $('read').onclick=async()=>{
    const sample=pages.slice(0,Math.min(pages.length,25)).map(p=>p.lines.join('\n')).join('\n');
    const health=extractionHealth(sample);let mode=rr.ocr?'none':$('fix').value,applied='';
    if(mode==='auto'&&health.looksReversed)mode='letters';
-   if(mode==='letters'){pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>fixLetters(l))}));applied='عُكست حروف الكلمات'}
-   if(mode==='words'){pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>fixWordOrder(l))}));applied='عُكس ترتيب كلمات السطر'}
+   if(mode==='letters'){pages=pages.map(p=>p.ocrFixed?p:({idx:p.idx,lines:p.lines.map(l=>fixLetters(l))}));applied='عُكست حروف الكلمات'}
+   if(mode==='words'){pages=pages.map(p=>p.ocrFixed?p:({idx:p.idx,lines:p.lines.map(l=>fixWordOrder(l))}));applied='عُكس ترتيب كلمات السطر'}
    const aiMode=$('aiw').value,aiTags=[];let aiOutline=null,aiReview=null;
    const aiReady=aiMode!=='off'&&!!$('k').value;
    if(aiMode!=='off'&&!aiReady)aiTags.push('<span class="tag w">اكتب مفتاح الإدارة أعلاه لتفعيل قارئ الذكاء الاصطناعي</span>');
    if(aiReady&&aiMode==='fix'&&!rr.testOnly){
     try{const mx=Math.max(1,Math.min(200,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)});
-     if(f.bad)aiTags.push(`<span class="tag ${f.fixed?'':'w'}">صفحات رديئة: ${f.bad} · قرأها الذكاء: ${f.fixed}${f.blank?` · فارغة/أغلفة: ${f.blank}`:''}${f.bad>f.tried&&!f.quota?` · تبقّى ${f.bad-f.tried} (زد الحد وأعد القراءة)`:''}</span>`);
+     if(f.reused)aiTags.push(`<span class="tag">صفحات محفوظة من قراءة الذكاء السابقة: ${f.reused} (لم تُحسب من الحصة)</span>`);
+     if(f.bad)aiTags.push(`<span class="tag ${f.fixed?'':'w'}">صفحات تحتاج الذكاء: ${f.bad} (منها معادلات: ${f.math}) · قرأها الذكاء: ${f.fixed}${f.blank?` · فارغة/أغلفة: ${f.blank}`:''}${f.bad>f.tried&&!f.quota?` · تبقّى ${f.bad-f.tried}: أعد القراءة (يكمل من حيث وقف)`:''}</span>`);
      if(f.quota)aiTags.push('<span class="tag b">انتهت حصة الذكاء اليومية: كمّل غدًا أو ارفع AI_READ_DAILY</span>');
      if(f.err)aiTags.push(`<span class="tag b">تعذّرت بعض الصفحات: ${esc(f.err.slice(0,90))}</span>`);
     }catch(e){aiTags.push(`<span class="tag b">تعذّر الإصلاح بالذكاء: ${esc(String(e&&e.message||e).slice(0,90))}</span>`)}
@@ -576,10 +628,12 @@ $('up').onclick=async()=>{
    const ix=buildIndex(chunks),ver=Date.now().toString(36);
    await call({action:'kb2begin',...scope});
    const items=[...ix.shards.map((v,i)=>({k:'s:'+i,v})),...ix.pages.map((v,i)=>({k:'c:'+i,v}))];
-   let batch=[],size=0,done=0;
-   const flush=async()=>{if(!batch.length)return;await call({action:'kb2put',...scope,ver,verifiedByAdmin:true,items:batch});done+=batch.length;say(`${label}: رُفع ${done} من ${items.length+1} جزءًا…`);batch=[];size=0};
-   for(const it of items){const len=JSON.stringify(it.v).length;if(batch.length&&(size+len>850000||batch.length>=30))await flush();batch.push(it);size+=len}
-   await flush();
+   let batch=[],size=0,done=0;const batches=[];
+   for(const it of items){const len=JSON.stringify(it.v).length;if(batch.length&&(size+len>850000||batch.length>=30)){batches.push(batch);batch=[];size=0}batch.push(it);size+=len}
+   if(batch.length)batches.push(batch);
+   // رفع 3 دفعات بالتوازي (الدفعات مستقلة؛ الرأس يُرفع أخيرًا فيُفعَّل الفهرس كاملًا)
+   let bi=0;const worker=async()=>{for(;;){const b=batches[bi++];if(!b)return;await call({action:'kb2put',...scope,ver,verifiedByAdmin:true,items:b});done+=b.length;say(`${label}: رُفع ${done} من ${items.length+1} جزءًا…`)}};
+   await Promise.all([worker(),worker(),worker()]);
    await call({action:'kb2put',...scope,ver,verifiedByAdmin:true,items:[{k:'h',v:ix.header}]});
    lastScope=scope;
   }
