@@ -56,23 +56,26 @@ const UNIT_RE=/^\s*(?:الفصل|الوحدة)\s+([\d٠-٩]+|[^\s:：\-–]{2,12
 const LESSON_RE=/^\s*(?:الدرس|درس)\s+([\d٠-٩]+(?:\s*[-–ـ.]\s*[\d٠-٩]+)?)\s*[:：\-–.]?\s*(.{0,90})$/;
 const ARW=t=>{const a=(t.match(/[ء-ي]/g)||[]).length,all=t.replace(/[\s:：\-–.]/g,'').length||1;return a/all};
 const ORD_FIX={'الثاين':'الثاني','الثالث':'الثالث','الخامس':'الخامس'};
+// عنوان مشوّه من OCR: كلمات مقطّعة (حرف/حرفان) أو حروف متكررة بلا معنى.
+const JUNK_T=t=>{const w=String(t||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return false;const short=w.filter(x=>x.replace(/[^ء-ي]/g,'').length<=2).length;return short/w.length>=.4||/(ا{2,}|ـ|\b[ء-ي]\b.*\b[ء-ي]\b)/.test(t)};
 function detectHeading(line){
  const s=line.trim();if(s.length>110||s.length<4)return null;
  // دروس بصيغة «1-1 عنوان» أو «عنوان 1-1» (كتب التمارين): رقم الفصل-رقم الدرس.
  {const a=s.match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})\s+([ء-ي][ء-ي\s،]{3,60})$/)||s.match(/^([ء-ي][ء-ي\s،]{3,60}?)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})$/);
   if(a){const n1=a.length===4&&/^\d/.test(a[1])?[a[1],a[2],a[3]]:[a[3],a[2],a[1]],t=n1[2].trim();
-   if(+n1[0]<=15&&+n1[1]<=15&&t.split(/\s+/).length>=2&&!/[.:؟?]$/.test(t))return{type:'lesson',label:('الدرس '+n1[0]+'-'+n1[1]+': '+t).slice(0,80)}}}
+   if(+n1[0]<=15&&+n1[1]<=15&&t.split(/\s+/).length>=2&&!/[.:؟?]$/.test(t)&&!JUNK_T(t))return{type:'lesson',label:('الدرس '+n1[0]+'-'+n1[1]+': '+t).slice(0,80)}}}
  let m=s.match(LESSON_RE);if(m){
   // أرقام الدروس المركّبة (1-2) قد يعكسها استخراج PDF العربي، فنحذفها من التسمية إن وُجد عنوان للدرس.
   const num=D2L(m[1]).replace(/\s+/g,''),compound=/[-–ـ.]/.test(num);let title=(m[2]||'').trim();
   // عنوان فيه أرقام أو حروف لاتينية أو رموز (قراءة OCR تالفة) لا يُعتمد.
-  if(title&&(/[0-9٠-٩A-Za-z()=]/.test(title)||ARW(title)<.85)){title='';if(compound)return null}
+  if(compound){const pr=num.split(/[-–ـ.]/).map(Number);if(pr[0]>9||pr[1]>12)return null}else if(/^\d+$/.test(num)&&+num>12)return null;
+  if(title&&(/[0-9٠-٩A-Za-z()=]/.test(title)||ARW(title)<.85||JUNK_T(title)||title.split(/\s+/).length>6)){title='';if(compound)return null}
   return{type:'lesson',label:(title&&compound?'الدرس: '+title:'الدرس '+num+(title?': '+title:'')).slice(0,80)};
  }
  m=s.match(UNIT_RE);if(m&&!(/^[\d٠-٩]+$/.test(m[1])||/^(ال)?(اول|أول|ثان|ثاين|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|حادي)/.test(m[1])))m=null;
  if(m){const first=s.split(/\s+/)[0];let t=(m[2]||'').trim(),n=ORD_FIX[m[1]]||m[1];
   // العنوان يجب أن يكون كلمات عربية؛ وإلا فالسطر ليس عنوان فصل (جملة أو رموز).
-  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>7))t='';
+  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>7||JUNK_T(t)))t='';
   if(!t&&/[^ء-ي0-9٠-٩\s]/.test(String(m[2]||'').trim()[0]||''))return null;
   if(!t&&m[2]&&m[2].trim()&&ARW(m[2].trim())<.5)return null;
   return{type:'unit',label:((first==='الوحدة'?'الوحدة ':'الفصل ')+D2L(n)+(t?': '+t:'')).slice(0,80)}}
