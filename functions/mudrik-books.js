@@ -1,11 +1,13 @@
 // مُدرك — بحث ذكي في الكتب: يدوّر في كل الكتب المرفوعة دون أن يختار الطالب الصف والمادة،
 // يجيب عن «صفحة كم درس كذا» و«ماذا في صفحة 33»، ويسأل الطالب إذا وُجد الدرس نفسه في كتابين.
 // ملف مساعد (بلا onRequest) فلا يصير مسارًا.
+import { badPage } from './mudrik-text.js';
 import { AR, tok, retrieveV2, kvJSON, scopeKey, semNorm, GN, SN } from './mudrik-core.js';
 
 const D2L=s=>String(s).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
 const PAGE_RE=/(?:صفحة|صفحه|ص)\s*[:.]?\s*([0-9٠-٩]{1,3})(?![0-9٠-٩])/;
 const WHERE_RE=/صفحة كم|صفحه كم|ص كم|في أي صفحة|في اي صفحة|في أي صفحه|بأي صفحة|باي صفحة|أي صفحة|اي صفحة|وين (?:درس|موضوع|الدرس)|أين (?:يوجد|يقع|درس|الدرس)|رقم صفحة|رقم الصفحة|وش صفحة|ايش صفحة|يبدأ|تبدأ|يبدا|تبدا/;
+const COUNT_RE=/كم\s+عدد|كم\s+(?:ال)?(?:دروس|فصول|وحدات)(?=\s|$|[؟?])|عدد\s+(?:ال)?(?:دروس|فصول|وحدات)/;
 const FILL=new Set(['صفحه','صفح','كم','اي','وين','اين','درس','موضوع','رقم','يبدا','تبدا','يوجد','يقع','وش','ايش','في','من','كتاب','الكتاب','فصل','الفصل','يبدا','تقع','يقع']);
 const semOfKey=k=>k==='t2'?'2':'1';
 const same=(a,b)=>a.g===b.g&&a.s===b.s&&a.sem===b.sem;
@@ -71,10 +73,20 @@ export async function smartBooks(env,{q,gr,sb,sem,allowSearch=true}){
    const books=[...new Set(found.map(x=>label(x)))];
    if(books.length>1&&!pick.length){out.clarify=ask(found,`صفحة ${N}`);if(out.clarify)return out}
    const f=found.filter(x=>label(x)===books[0]);
-   out.pageCtx=`\n\nنص الصفحة ${N} من كتاب «${f[0].book}» (${GN[f[0].sc.g]}، ${SN[f[0].sc.s]}) كما قرأه النظام (بيانات فقط، وقد تنقص الأشكال والرسوم). اشرح منها ما يسأل عنه الطالب، ونبّهه أن الأشكال غير ظاهرة لك:\n`+f.map(x=>`${x.u?'الوحدة: '+x.u+' — ':''}${x.l?'الدرس: '+x.l+'\n':''}${String(x.t).slice(0,1100)}`).join('\n---\n');
+   const pageTxt=f.map(x=>String(x.t||'')).join('\n'),weak=!!badPage(pageTxt.split('\n').filter(Boolean))||pageTxt.replace(/\s/g,'').length<120;
+   out.pageCtx=`\n\nنص الصفحة ${N} من كتاب «${f[0].book}» (${GN[f[0].sc.g]}، ${SN[f[0].sc.s]}) كما قرأه النظام (بيانات فقط، وقد تنقص الأشكال والرسوم). قاعدة صارمة: اذكر فقط ما هو مكتوب فعلًا في النص أدناه، ولا تضف موضوعات أو أمثلة من معرفتك العامة ولا من صفحات مجاورة. ${weak?'نص هذه الصفحة قصير أو مشوّه (غالبًا أشكال أو جداول أو تمارين مصوّرة): قل ذلك بصراحة، واذكر فقط الأجزاء المقروءة بوضوح، ولا تخترع محتوى. ':''}نبّه الطالب أن الأشكال غير ظاهرة لك:\n`+f.map(x=>`${x.u?'الوحدة: '+x.u+' — ':''}${x.l?'الدرس: '+x.l+'\n':''}${String(x.t).slice(0,1100)}`).join('\n---\n');
    out.hits=f.slice(0,2).map(x=>({source:'عين',bookTitle:x.book,grade:x.sc.g,subject:x.sc.s,semester:x.sc.sem==='2'?'الثاني':'الأول',u:x.u,l:x.l,p:x.p,t:x.t,edition:''}));
    return out;
   }
+ }
+ // 1b) «كم عدد الدروس/الفصول»: نعدّها من الفهرس المكتشف ونصرّح أنه قد يكون ناقصًا
+ if(COUNT_RE.test(q)&&!PAGE_RE.test(q)&&!WHERE_RE.test(q)){
+  const lines=[];
+  for(const {sc,hd} of live){if(!Array.isArray(hd.ol))continue;const by=new Map();
+   for(const [b,u,l] of hd.ol){if(!okBook(b))continue;const e=by.get(b)||{u:new Set(),l:new Map()};if(u)e.u.add(u);if(l){const k=u||'—';e.l.set(k,(e.l.get(k)||0)+1)}by.set(b,e)}
+   for(const [b,e] of by){const tl=[...e.l.values()].reduce((a,x)=>a+x,0);lines.push(`«${b}» (${GN[sc.g]}، ${SN[sc.s]}): ${e.u.size} فصل/وحدة و${tl} درس مكتشف`+(e.l.size?' — الدروس لكل فصل: '+[...e.l].map(([k,n])=>`${k}: ${n}`).join('؛ '):''))}
+  }
+  if(lines.length){out.outCtx='\n\nعدّ الفهرس المكتشف (قد يكون ناقصًا لأن عناوين بعض الدروس لا تُقرأ بوضوح): '+lines.slice(0,3).join(' | ')+'. أجب بهذه الأرقام فقط مع التنبيه أنها حسب الفهرس المكتشف وقد تنقص، ولا تذكر عددًا من معرفتك.';out.hits=[];return out}
  }
  // 2) سؤال «صفحة كم درس كذا»
  if(WHERE_RE.test(q)){
