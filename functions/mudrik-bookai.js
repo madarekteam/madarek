@@ -2,7 +2,7 @@
 // يُستدعى من mudrik-admin.js بعد التحقق من مفتاح الإدارة. أي فشل يعود برسالة واضحة ولا يمس الفهارس المرفوعة.
 import { J, runAI, textOf } from './mudrik-core.js';
 
-const OCR_SYS = 'أنت قارئ دقيق لصفحات الكتب المدرسية السعودية. اكتب كل معادلة أو عبارة رياضية أو قانون بصيغة LaTeX بين علامتي $ (مثل $d=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}$ و $\\frac{15}{30}$)، والمعادلة المستقلة في سطر بين $$ و $$، دون اختراع رموز غير موجودة في الصورة؛ والصيغ الكيميائية بلا LaTeX (NaH2PO4). انقل نص الصفحة في الصورة حرفيًا كما هو بالعربية مع الإنجليزية والأرقام، بالترتيب الصحيح للقراءة (من الأعلى للأسفل، والعربية من اليمين لليسار). العناوين في أسطر مستقلة. المعادلات والرموز بصيغة نصية بسيطة (مثل x^2 و H2O و ½). الجداول سطرًا لكل صف وفواصل " | ". صف الأشكال والرسوم بجملة قصيرة بين قوسين مربعين [شكل: ...]. لا تلخّص ولا تشرح ولا تضف شيئًا من عندك، ولا تكتب أي مقدمة. إن كانت الصفحة فارغة أو غلاف فاكتب: [صفحة بلا نص].';
+const OCR_SYS = 'أنت قارئ دقيق لصفحات الكتب المدرسية السعودية. اكتب كل معادلة أو عبارة رياضية أو قانون بصيغة LaTeX بين علامتي $ (مثل $d=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}$ و $\\frac{15}{30}$)، والمعادلة المستقلة في سطر بين $$ و $$، دون اختراع رموز غير موجودة في الصورة؛ والصيغ الكيميائية بلا LaTeX (NaH2PO4). انقل نص الصفحة في الصورة حرفيًا كما هو بالعربية مع الإنجليزية والأرقام، بالترتيب الصحيح للقراءة (من الأعلى للأسفل، والعربية من اليمين لليسار). العناوين في أسطر مستقلة. المعادلات والرموز بصيغة نصية بسيطة (مثل x^2 و H2O و ½). الجداول سطرًا لكل صف وفواصل " | ". صف الأشكال والرسوم بجملة قصيرة بين قوسين مربعين [شكل: ...]. إن كانت الصفحة بعمودين أو أكثر فاقرأ كل عمود كاملًا قبل الذي يليه، وحافظ على ترقيم الخطوات والأمثلة والتمارين (مثال 3، الخطوة 2، 26) وعلى الحواشي والملاحظات الجانبية في أسطر مستقلة تبدأ بكلمتها (تذكّر، ملاحظة، إرشاد). ضع في وصف الشكل كل ما كُتب عليه من رموز وأرقام وتسميات وأطوال (مثل [شكل: مستقيمان متوازيان l و m يقطعهما مستقيم t، الزاويتان 65° و x]). انقل المعطيات والأجوبة المكتوبة كما هي. لا تلخّص ولا تشرح ولا تضف شيئًا من عندك، ولا تكتب أي مقدمة. إن كانت الصفحة فارغة أو غلاف فاكتب: [صفحة بلا نص].';
 const REVIEW_SYS = 'أنت مدقق جودة استخراج نصوص من كتب مدرسية عربية. ستصلك عينات صفحات مستخرجة آليًا (PDF أو OCR). قيّم سلامة النص: هل الكلمات العربية سليمة ومتصلة؟ هل الحروف أو ترتيب الكلمات معكوس؟ هل توجد رموز غريبة أو كلمات مقطّعة أو أرقام مختلطة؟ هل المعادلات مفهومة؟ أخرج JSON فقط بالشكل: {"score":0-100,"reversed":true|false,"garbled":true|false,"badPages":[أرقام الصفحات الرديئة],"problems":["مشكلة قصيرة"],"summary":"جملة واحدة بالعربية"} دون أي نص آخر.';
 const OUTLINE_SYS = 'أنت تستخرج فهرس كتاب مدرسي سعودي. ستصلك نصوص صفحات المحتويات. استخرج الوحدات/الفصول والدروس مع رقم الصفحة المطبوع لكل منها كما هو مكتوب، ولا تخترع عناوين غير موجودة في النص. أخرج JSON فقط: {"units":[{"title":"...","page":N}],"lessons":[{"title":"...","page":N}]}. إن لم تجد فهرسًا فأعد {"units":[],"lessons":[]}.';
 const NO_THINK = { chat_template_kwargs: { enable_thinking: false } };
@@ -39,9 +39,30 @@ export function cleanOutline(j) {
 
 export async function bookAi(env, b) {
   const a = b.action;
-  if (a === 'ai_usage') { const n = await used(env), lim = limitOf(env); return J({ used: n, limit: lim, left: Math.max(0, lim - n), enabled: !!(env.AI || env.ANTHROPIC_API_KEY) }); }
-  if (a !== 'ai_ocr' && a !== 'ai_review' && a !== 'ai_outline') return null;
+  if (a === 'ai_usage') { const n = await used(env), lim = limitOf(env); return J({ limit: lim, left: Math.max(0, Math.floor(lim - n)), used: Math.round(n * 10) / 10, enabled: !!(env.AI || env.ANTHROPIC_API_KEY) }); }
+  if (a !== 'ai_ocr' && a !== 'ai_ocr_regions' && a !== 'ai_review' && a !== 'ai_outline') return null;
   if (!env.AI && !env.ANTHROPIC_API_KEY) return J({ error: 'الذكاء الاصطناعي غير مربوط (Workers AI).' }, 503);
+
+  if (a === 'ai_ocr_regions') {
+    // قراءة مناطق مقصوصة من صفحة واحدة (معادلات/جداول/أشكال). تُحسب من الحصة بنسبة مساحتها من الصفحة.
+    const imgs = (Array.isArray(b.images) ? b.images : []).slice(0, 8), kinds = Array.isArray(b.kinds) ? b.kinds : [];
+    if (!imgs.length || imgs.some(x => !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(String(x)) || String(x).length < 300 || String(x).length > 700_000)) return J({ error: 'صور المناطق غير صالحة (JPEG حتى 700KB لكل منطقة).' }, 400);
+    const lim = limitOf(env), u = await used(env);
+    if (u >= lim) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (${lim} صفحة). تتجدد غدًا، أو ارفع AI_READ_DAILY.`, left: 0 }, 429);
+    const cost = Math.max(0.15, Math.min(1, Number(b.frac) || 0.5));
+    const sysOf = k => OCR_SYS + (k === 'gap' ? ' هذه قطعة مقصوصة من صفحة وقد تحوي شكلًا أو رسمًا أو جدولًا أو نصًا فاته الاستخراج: انقل كل نص فيها، وصف الشكل بدقة بين [شكل: ...] مع كل رموزه وأرقامه.' : ' هذه قطعة مقصوصة من صفحة (غالبًا معادلات أو أسطر صعبة القراءة): انقل ما فيها فقط حرفيًا، بدقة تامة في الرموز والأرقام والأسس والكسور والجذور.');
+    const one = async (img, k) => {
+      try {
+        const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: sysOf(k) }, { role: 'user', content: [{ type: 'text', text: 'انقل ما في هذه القطعة.' }, { type: 'image_url', image_url: { url: img } }] }], max_completion_tokens: 1500, temperature: 0, ...NO_THINK });
+        const t = textOf(r).trim().replace(/^```[a-z]*\n?|```$/gi, '').trim();
+        return /^\[صفحة بلا نص\]$/.test(t) || t.length < 2 ? '' : t.slice(0, 6000);
+      } catch (e) { return null; }
+    };
+    const texts = await Promise.all(imgs.map((im, i) => one(im, kinds[i])));
+    if (texts.every(t => t === null)) return J({ error: 'تعذّرت قراءة المناطق بالذكاء.' }, 502);
+    await bump(env, cost);
+    return J({ texts, left: Math.max(0, Math.floor(lim - u - cost)) });
+  }
 
   if (a === 'ai_ocr') {
     const img = String(b.image || '');
@@ -50,7 +71,7 @@ export async function bookAi(env, b) {
     if (u >= lim) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (${lim} صفحة). تتجدد غدًا، أو ارفع AI_READ_DAILY.`, left: 0 }, 429);
     let text = '';
     try {
-      const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: OCR_SYS }, { role: 'user', content: [{ type: 'text', text: 'انقل نص هذه الصفحة' + (b.n ? ` (صفحة ${Number(b.n) || ''})` : '') + '.' }, { type: 'image_url', image_url: { url: img } }] }], max_completion_tokens: 2000, temperature: 0, ...NO_THINK });
+      const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: OCR_SYS }, { role: 'user', content: [{ type: 'text', text: 'انقل نص هذه الصفحة' + (b.n ? ` (صفحة ${Number(b.n) || ''})` : '') + '.' }, { type: 'image_url', image_url: { url: img } }] }], max_completion_tokens: 3000, temperature: 0, ...NO_THINK });
       text = textOf(r).trim();
     } catch (e) { return J({ error: 'تعذّرت قراءة الصفحة بالذكاء: ' + s(e && e.message, 120) }, 502); }
     await bump(env, 1);

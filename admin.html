@@ -42,9 +42,10 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 </div>
 <div class="c" style="background:#f4f7ff;border:1px solid #c9d6ff;margin:12px 0"><h2 style="font-size:1rem;margin:0 0 6px">قارئ الكتب بالذكاء الاصطناعي</h2>
 <p class="s" style="margin:0 0 8px">يفحص جودة القراءة، ويرتّب الوحدات والدروس من فهرس الكتاب، ويعيد قراءة الصفحات الرديئة أو الممسوحة من صورتها. يعمل بعد مفتاح الإدارة، ويستهلك من حصة الذكاء المجانية اليومية.</p>
-<div class="r3"><label>وضع الذكاء<select id="aiw"><option value="review">فحص الجودة فقط (سريع)</option><option value="outline">فحص + فهرس الوحدات والدروس</option><option value="fix">فحص + فهرس + إعادة قراءة الصفحات الرديئة</option><option value="off">بدون ذكاء اصطناعي</option></select></label>
+<div class="r3"><label>وضع الذكاء<select id="aiw"><option value="review">فحص الجودة فقط (سريع)</option><option value="outline">فحص + فهرس الوحدات والدروس</option><option value="fix">فحص + فهرس + إعادة قراءة الأجزاء المشكوك فيها بالذكاء (موصى به)</option><option value="full">نسخ كامل: الذكاء يقرأ كل صفحة (يكمل عبر الأيام)</option><option value="off">بدون ذكاء اصطناعي</option></select></label>
 <label>أقصى صفحات تُقرأ بالذكاء في هذا التشغيل<input id="aimax" inputmode="numeric" value="20" maxlength="3"></label>
 <label>حصة اليوم<button id="aiu" class="g" type="button" style="width:100%">عرض المتبقي</button></label></div>
+<label style="font-weight:400;display:block;margin:8px 0 0"><input type="checkbox" id="autoc">أكمل تلقائيًا كل يوم بعد تجدّد الحصة (اترك هذه الصفحة مفتوحة؛ يناسب وضع «نسخ كامل»)</label>
 <div id="aim" class="s" role="status"></div></div>
 <button id="read" type="button" disabled>قراءة الملفات ومعاينتها</button> <button id="stop" type="button" hidden style="background:#a33232">إيقاف القراءة</button>
 <div class="bar" id="bar" hidden><i></i></div>
@@ -305,9 +306,69 @@ function verifyOutline(entries,pages){
  });
  return ok.length>=Math.max(2,Math.ceil(entries.length*0.4))?ok:null;
 }
+
+// ===== قراءة بالمناطق: الذكاء يقرأ فقط الأجزاء المشكوك فيها من الصفحة المقروءة بالـOCR (معادلات، جداول، أشكال، أسطر ضعيفة الثقة) =====
+// lines: [{t,c,b:[x0,y0,x1,y1]}]، ink: شبكة gw×gh فيها 1 إن وُجد حبر في الخانة، W/H أبعاد الصفحة بالبكسل.
+const MATHY=/[=<>≤≥±×÷√∑∫^]|\b[A-Za-z]\s*[=,;]\s*[-—–\d]|\d\s*[\/+\-—–]\s*\d|\(\s*[-—–]?\d[\d.,\s—–-]*\)/;
+function susLine(l,confMin){
+ const t=String(l.t||''),ar=(t.match(/[ء-ي]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length,dig=/\d/.test(t);
+ if((l.c||0)<confMin)return true;
+ if(dig&&MATHY.test(t))return true;
+ if(lat>=3&&ar<lat*1.2)return true;           // أحرف لاتينية بين عربية قليلة: غالبًا معادلة أو OCR تالف
+ if(!ar&&!lat&&t.replace(/\s/g,'').length>2&&!/^[\d٠-٩\s.,:;()\-–—/]+$/.test(t))return true; // رموز فقط
+ return false;
+}
+function planRegions(o){
+ const W=o.W,H=o.H,lines=o.lines||[],cm=o.confMin||78,gw=o.gw||0,gh=o.gh||0,ink=o.ink;
+ if(!W||!H)return{full:false,regions:[],frac:0};
+ const lh=lines.length?lines.map(l=>l.b[3]-l.b[1]).sort((a,b)=>a-b)[Math.floor(lines.length/2)]||30:30;
+ let rs=[];
+ // 1) أسطر مشكوك فيها، تُدمج الأسطر المتجاورة عموديًا
+ const sus=lines.map((l,i)=>({i,b:l.b})).filter(x=>susLine(lines[x.i],cm)).sort((a,b)=>a.b[1]-b.b[1]);
+ for(const x of sus){const last=rs[rs.length-1];
+  if(last&&x.b[1]-last.y1<=lh*.9){last.y1=Math.max(last.y1,x.b[3]);last.x0=Math.min(last.x0,x.b[0]);last.x1=Math.max(last.x1,x.b[2])}
+  else rs.push({x0:x.b[0],y0:x.b[1],x1:x.b[2],y1:x.b[3],kind:'math'})}
+ // 2) حبر غير مغطّى بأي سطر مقروء (أشكال، جداول، نص فاتته القراءة)
+ if(ink&&gw&&gh){
+  const cw=W/gw,ch=H/gh,cov=new Uint8Array(gw*gh);
+  for(const l of lines){const a=Math.max(0,Math.floor(l.b[0]/cw)-1),b=Math.min(gw-1,Math.ceil(l.b[2]/cw)+1),c=Math.max(0,Math.floor(l.b[1]/ch)-1),d=Math.min(gh-1,Math.ceil(l.b[3]/ch)+1);for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)cov[y*gw+x]=1}
+  const seen=new Uint8Array(gw*gh);
+  for(let y0=0;y0<gh;y0++)for(let x0=0;x0<gw;x0++){const k0=y0*gw+x0;if(!ink[k0]||cov[k0]||seen[k0])continue;
+   const st=[k0];seen[k0]=1;let n=0,mx=x0,Mx=x0,my=y0,My=y0;
+   while(st.length){const k=st.pop(),x=k%gw,y=(k/gw)|0;n++;if(x<mx)mx=x;if(x>Mx)Mx=x;if(y<my)my=y;if(y>My)My=y;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const nk=ny*gw+nx;if(ink[nk]&&!cov[nk]&&!seen[nk]){seen[nk]=1;st.push(nk)}}}
+   if(n>=10&&Mx-mx>=2&&My-my>=2)rs.push({x0:mx*cw,y0:my*ch,x1:(Mx+1)*cw,y1:(My+1)*ch,kind:'gap'})}
+ }
+ // 3) هوامش ثم دمج المتداخل
+ const padY=lh*.4,padX=Math.max(12,lh*.5);
+ rs=rs.map(r=>({...r,x0:Math.max(0,r.x0-padX),y0:Math.max(0,r.y0-padY),x1:Math.min(W,r.x1+padX),y1:Math.min(H,r.y1+padY)}));
+ for(let ch=true;ch;){ch=false;
+  outer:for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i],b=rs[j];
+   if(a.x0<=b.x1&&b.x0<=a.x1&&a.y0<=b.y1+lh*.3&&b.y0<=a.y1+lh*.3){rs[i]={x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1),kind:a.kind==='gap'&&b.kind==='gap'?'gap':'math'};rs.splice(j,1);ch=true;break outer}}}
+ // 4) الأسطر التي تقع داخل كل منطقة تُستبدل بنص الذكاء
+ rs.forEach(r=>{r.li=[];lines.forEach((l,i)=>{const cx=(l.b[0]+l.b[2])/2,cy=(l.b[1]+l.b[3])/2;if(cx>=r.x0&&cx<=r.x1&&cy>=r.y0&&cy<=r.y1)r.li.push(i)});if(!r.li.length)r.kind='gap'});
+ rs.sort((a,b)=>a.y0-b.y0||b.x1-a.x1);
+ const frac=rs.reduce((a,r)=>a+(r.x1-r.x0)*(r.y1-r.y0),0)/(W*H);
+ if(frac>.6||rs.length>8)return{full:true,regions:[],frac:1};
+ return{full:false,regions:rs.map(r=>({x0:Math.round(r.x0),y0:Math.round(r.y0),x1:Math.round(r.x1),y1:Math.round(r.y1),kind:r.kind,li:r.li})),frac:Math.round(frac*100)/100};
+}
+// يدمج نصوص الذكاء (texts[i] لكل منطقة، أو null إن فشلت) مع أسطر الـOCR بالترتيب.
+function mergeRegions(lines,regions,texts){
+ const drop=new Set(),at=new Map(),tail=[];
+ regions.forEach((r,i)=>{const tx=texts[i];if(tx==null||!String(tx).trim())return;
+  const ls=String(tx).split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);if(!ls.length)return;
+  r.li.forEach(k=>drop.add(k));
+  if(r.li.length)at.set(r.li[0],(at.get(r.li[0])||[]).concat(ls));
+  else{ // منطقة بلا أسطر: تدخل قبل أول سطر يقع تحتها
+   let k=lines.findIndex(l=>l.b[1]>r.y0&&!drop.has(lines.indexOf(l)));if(k<0)tail.push(...ls);else at.set(k,(at.get(k)||[]).concat(ls))}});
+ const out=[];
+ lines.forEach((l,i)=>{if(at.has(i))out.push(...at.get(i));if(!drop.has(i))out.push(l.t)});
+ return out.concat(tail);
+}
 /*END TEXT-LIB*/
 const $=s=>document.getElementById(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+let resumeFlag=false;
 // ===== إبقاء المهام الطويلة تعمل عند الانتقال لتبويب آخر أو تصغير المتصفح =====
 // المتصفح يبطّئ التبويبات الخلفية (مؤقتات كل دقيقة) وقد يجمّدها. نمنع ذلك بقفل ويب + صوت صامت + قفل الشاشة،
 // ونحذّر قبل الإغلاق، ونستعمل مؤقتًا من عامل (Worker) لا يتأثر بالتبطئة.
@@ -440,11 +501,21 @@ function enhance(c){try{const x=c.getContext('2d'),w=c.width,h=c.height,im=x.get
  const tot=w*h;let a=0,lo=0,hi=255;for(let v=0;v<256;v++){a+=hist[v];if(a>=tot*.01){lo=v;break}}a=0;for(let v=255;v>=0;v--){a+=hist[v];if(a>=tot*.25){hi=v;break}}
  if(hi-lo<40){lo=0;hi=255}const k=255/(hi-lo);
  for(let i=0;i<d.length;i+=4){let g=(d[i]-lo)*k;g=g<0?0:g>255?255:g;d[i]=d[i+1]=d[i+2]=g}x.putImageData(im,0,0)}catch(e){}return c}
+// شبكة الحبر: خلية = 1 إن فيها بكسلات داكنة كافية (لاكتشاف الأشكال والجداول التي لم يلتقطها OCR كنص).
+function inkGrid(c,gw){const w=c.width,h=c.height,gh=Math.max(1,Math.round(gw*h/w)),d=c.getContext('2d').getImageData(0,0,w,h).data,cnt=new Uint16Array(gw*gh),tot=new Uint16Array(gw*gh),ink=new Uint8Array(gw*gh);
+ for(let y=0;y<h;y+=2){const gy=Math.min(gh-1,(y*gh/h)|0);for(let x=0;x<w;x+=2){const gx=Math.min(gw-1,(x*gw/w)|0),k=gy*gw+gx;tot[k]++;if(d[(y*w+x)*4]<150)cnt[k]++}}
+ for(let k=0;k<ink.length;k++)ink[k]=tot[k]&&cnt[k]/tot[k]>.03?1:0;return{ink,gw,gh}}
 async function ocrPage(doc,i,sch){
- const pg=await doc.getPage(i),c=enhance(await renderPage(pg,ocrScale()));
+ const pg=await doc.getPage(i),sc=ocrScale(),c=enhance(await renderPage(pg,sc)),W=c.width,H=c.height;
  let r=null;try{r=await Promise.race([sch.addJob('recognize',c),KEEP.sleep(120000).then(()=>null)])}catch(e){r=null}
+ let plan=null,lm=null,lines=[];
+ if(r&&r.data){
+  const dl=(r.data.lines||[]).map(l=>({t:String(l.text||'').replace(/\s+/g,' ').trim(),c:Math.round(l.confidence||0),b:l.bbox?[l.bbox.x0,l.bbox.y0,l.bbox.x1,l.bbox.y1]:null})).filter(l=>l.t&&l.b);
+  if(dl.length){lines=dl.map(l=>l.t);lm=dl.map(l=>[l.t,l.c,...l.b]);try{const g=inkGrid(c,64);plan=planRegions({W,H,lines:dl,ink:g.ink,gw:g.gw,gh:g.gh})}catch(e){plan=null}}
+  else lines=String(r.data.text||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+ }
  c.width=c.height=0;pg.cleanup();
- return{lines:r&&r.data?String(r.data.text||'').split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean):[],conf:r&&r.data?Math.round(r.data.confidence||0):0};
+ return{lines,conf:r&&r.data?Math.round(r.data.confidence||0):0,lm,plan,sc,W,H};
 }
 const garbled=pages=>{const smp=pages.map(p=>p.lines.join('')).join('');const ar=(smp.match(/[؀-ۿ]/g)||[]).length,bad=(smp.match(/\ufffd|(?<=[\u0600-\u06FF])\?|\?(?=[\u0600-\u06FF])/g)||[]).length;return ar>200&&bad/ar>0.003};
 async function readPdf(file,onProg,mode,say2){
@@ -457,8 +528,8 @@ async function readPdf(file,onProg,mode,say2){
  const ocrList=async(list,label)=>{
   const sch=await getOcr(say2),t0=Date.now(),res=new Array(list.length);let next=0,done=0,cached=0,lastSave=Date.now();
   const run=async()=>{for(;;){if(stopFlag)return;const k=next++;if(k>=list.length)return;const idx=list[k];
-   let o=cache.ocr[idx];if(o)cached++;else{o=await ocrPage(doc,idx,sch);if(o.lines.length){cache.ocr[idx]=o;if(Date.now()-lastSave>4000){lastSave=Date.now();IDB.put(ck,cache)}}}
-   res[k]={idx,lines:o.lines,conf:o.conf};done++;
+   let o=cache.ocr[idx];if(o&&!('lm' in o))o=null; /* ذاكرة قديمة بلا إحداثيات الأسطر: تُعاد قراءتها مرة واحدة */ if(o)cached++;else{o=await ocrPage(doc,idx,sch);if(o.lines.length){cache.ocr[idx]=o;if(Date.now()-lastSave>4000){lastSave=Date.now();IDB.put(ck,cache)}}}
+   res[k]={idx,lines:o.lines,conf:o.conf,lm:o.lm,plan:o.plan,sc:o.sc,W:o.W,H:o.H};done++;
    const fresh=done-cached,per=fresh>0?(Date.now()-t0)/fresh:0,left=per?Math.ceil(per*(list.length-done)/60000):0;
    onProg(done,list.length,label+(cached?` (${cached} محفوظة)`:'')+(left>0?` · باقي نحو ${left} دقيقة`:''))}};
   await Promise.all(Array.from({length:sch.__n||1},run));
@@ -484,7 +555,7 @@ async function readPdf(file,onProg,mode,say2){
     if(badIdx.length&&badIdx.length<=N*.5){
      say2(`${badIdx.length} صفحة تالفة النص من ${N}: سأقرأ هذي فقط بالتعرف الضوئي (باقي الكتاب نصه سليم)`);
      const got=await ocrList(badIdx.map(i=>pages[i].idx),'تعرّف ضوئي للصفحات التالفة');ocrSome=true;
-     for(const g of got)if(g.lines.length>=2){const j=pages.findIndex(p=>p.idx===g.idx);if(j>=0)pages[j]={idx:g.idx,lines:g.lines,conf:g.conf,ocrFixed:true}}
+     for(const g of got)if(g.lines.length>=2){const j=pages.findIndex(p=>p.idx===g.idx);if(j>=0)pages[j]={idx:g.idx,lines:g.lines,conf:g.conf,lm:g.lm,plan:g.plan,sc:g.sc,W:g.W,H:g.H,ocrFixed:true}}
     }
    }
   }
@@ -511,28 +582,48 @@ $('files').onchange=e=>{
 const aiSay=t=>{$('aim').textContent=t};
 $('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${j.used} من ${j.limit} صفحة؛ المتبقي ${j.left}.`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
 // صفحة فيها معادلات كثيرة (رموز العمليات مع أرقام): نقرؤها بالذكاء لأن OCR والنص الخام يخربان الكسور والأسس.
-const mathScore=lines=>lines.filter(l=>/[=<>≤≥±×÷√∑∫^]|\d\s*[/+\-]\s*\d/.test(l)&&/\d/.test(l)).length;
-async function aiFixPages(file,pages,max,say2){
- const ck=ckey(file,'ai');let cache=(await IDB.get(ck))||{ai:{}};cache.ai=cache.ai||{};
+const mathScore=lines=>lines.filter(l=>(/[=<>≤≥±×÷√∑∫^]|\d\s*[/+\-—–]\s*\d|\b[A-Za-z]\s*[=,;]\s*[-—–\d]|\(\s*[-—–]?\d[\d.,\s—–-]*\)/.test(l))&&/\d/.test(l)).length;
+async function aiFixPages(file,pages,max,say2,full){
+ const ck=ckey(file,'ai');let cache=(await IDB.get(ck))||{ai:{}};cache.ai=cache.ai||{};cache.blank=cache.blank||{};cache.aim=cache.aim||{};
  // نتائج الذكاء المحفوظة من أيام سابقة تُطبَّق أولًا فلا تُقرأ الصفحة مرتين ولا تستهلك الحصة.
- let reused=0;pages.forEach((p,i)=>{const c=cache.ai[p.idx];if(c&&c.length){pages[i]={idx:p.idx,lines:c.slice(),aiDone:true};reused++}});
- const cand=pages.map((p,i)=>{if(p.aiDone)return null;const why=badPage(p.lines),fs=formulaSuspect(p.lines),ms=mathScore(p.lines),lowc=p.conf&&p.conf<70;
-  const kind=why&&why!=='empty'?'bad':fs>=2?'formula':ms>=5?'math':lowc&&p.lines.length>2?'lowconf':why==='empty'?'empty':null;
+ let reused=0,blankOld=0;pages.forEach((p,i)=>{const c=cache.ai[p.idx];if(c&&c.length&&!(full&&cache.aim[p.idx]==='r')){pages[i]={idx:p.idx,lines:c.slice(),aiDone:true};reused++}else if(cache.blank[p.idx]){pages[i]={...p,aiDone:true};blankOld++}});
+ const hasPlan=p=>p.plan&&p.lm&&p.lm.length;
+ const cand=pages.map((p,i)=>{if(p.aiDone)return null;const why=badPage(p.lines),fs=formulaSuspect(p.lines),ms=mathScore(p.lines),lowc=p.conf&&p.conf<70,pl=hasPlan(p)?p.plan:null,regs=pl&&!pl.full&&pl.regions.length;
+  let kind=why&&why!=='empty'?'bad':fs>=2?'formula':ms>=3?'math':lowc&&p.lines.length>2?'lowconf':why==='empty'?'empty':full?'rest':null;
+  // صفحة مقروءة بالـOCR وخطة المناطق لا ترى فيها شيئًا مشكوكًا فيه: تُترك (إلا إن كانت تالفة أو في وضع النسخ الكامل).
+  if(pl&&!full&&kind!=='bad'&&!pl.full&&!pl.regions.length)kind=null;
+  if(!kind&&regs)kind='reg';
   return kind?{i,why:kind,sc:fs*3+ms}:null}).filter(Boolean);
- const rank={bad:0,formula:1,math:2,lowconf:3,empty:4};
+ const rank={bad:0,formula:1,math:2,reg:3,lowconf:4,rest:5,empty:6};
  cand.sort((a,b)=>rank[a.why]-rank[b.why]||(a.i<3)-(b.i<3)||b.sc-a.sc||a.i-b.i);
- const pick=cand.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:cand.length,tried:0,fixed:0,blank:0,quota:false,err:'',reused,math:cand.filter(x=>x.why==='math'||x.why==='formula').length};
+ const pick=cand.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:cand.length,tried:0,fixed:0,blank:0,quota:false,err:'',reused,blankOld,regPages:0,total:pages.length,math:cand.filter(x=>x.why==='math'||x.why==='formula').length};
  if(!pick.length)return res;
  const lib=await loadPdfJs(),task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}),doc=await task.promise;
  let next=0,stop=false;
  const one=async()=>{for(;;){
   if(stopFlag||stop)return;const k=next++;if(k>=pick.length)return;const {i}=pick[k],idx=pages[i].idx;
   say2(`الذكاء يقرأ صفحة ${idx}… (${res.tried+1} من ${pick.length})`);
+  const P=pages[i],pl=hasPlan(P)?P.plan:null;
+  if(!full&&pl&&!pl.full&&pl.regions.length){ // قراءة بالمناطق: نقصّ الأجزاء المشكوك فيها فقط بدقة أعلى
+   try{
+    const pg=await doc.getPage(idx),sc2=Math.max(P.sc||2,2.8),f=sc2/(P.sc||2),big=await renderPage(pg,sc2);pg.cleanup();
+    const imgs=[],kinds=[];let q=.82;
+    const crop=(r)=>{const w=Math.max(40,Math.round((r.x1-r.x0)*f)),h=Math.max(40,Math.round((r.y1-r.y0)*f)),k=Math.min(1,1500/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(big,r.x0*f,r.y0*f,w,h,0,0,cv.width,cv.height);return cv};
+    const cvs=pl.regions.map(crop);let tot;
+    do{imgs.length=0;cvs.forEach(cv=>imgs.push(cv.toDataURL('image/jpeg',q)));tot=imgs.reduce((a,x)=>a+x.length,0);q-=.12}while(tot>1.2e6&&q>.3);
+    cvs.forEach(cv=>cv.width=cv.height=0);big.width=big.height=0;res.tried++;
+    const j=await call({action:'ai_ocr_regions',images:imgs,kinds:pl.regions.map(r=>r.kind),n:idx,frac:pl.frac});
+    const lmo=P.lm.map(x=>({t:x[0],c:x[1],b:[x[2],x[3],x[4],x[5]]})),merged=mergeRegions(lmo,pl.regions,j.texts||[]);
+    if((j.texts||[]).some(t=>t&&String(t).trim())){pages[i]={idx,lines:merged,aiDone:true};cache.ai[idx]=merged;cache.aim[idx]='r';res.fixed++;res.regPages++;IDB.put(ck,cache)}
+    else{res.blank++}
+   }catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;stop=true;return}res.err=m;if(res.err&&res.tried>=3&&!res.fixed){stop=true;return}}
+   continue;
+  }
   const pg=await doc.getPage(idx),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,1600/Math.max(v0.width,v0.height)),c=await renderPage(pg,sc);
   let img=c.toDataURL('image/jpeg',.72);if(img.length>1.2e6)img=c.toDataURL('image/jpeg',.55);c.width=c.height=0;pg.cleanup();res.tried++;
   try{const j=await call({action:'ai_ocr',image:img,n:idx});
-   if(j.blank){res.blank++;if(pages[i].lines.join('').length<40)pages[i].lines=[]}
-   else if(j.text){const ls=j.text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);pages[i]={idx,lines:ls,aiDone:true};cache.ai[idx]=ls;res.fixed++;IDB.put(ck,cache)}}
+   if(j.blank){res.blank++;cache.blank[idx]=1;IDB.put(ck,cache);if(pages[i].lines.join('').length<40)pages[i].lines=[]}
+   else if(j.text){const ls=j.text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);pages[i]={idx,lines:ls,aiDone:true};cache.ai[idx]=ls;cache.aim[idx]='f';res.fixed++;IDB.put(ck,cache)}}
   catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;stop=true;return}res.err=m;if(res.err&&res.tried>=3&&!res.fixed){stop=true;return}}
  }};
  try{await Promise.all([one(),one(),one()])}finally{try{await task.destroy()}catch{}}
@@ -575,8 +666,11 @@ $('read').onclick=async()=>{
    const aiMode=$('aiw').value,aiTags=[];let aiOutline=null,aiReview=null;
    const aiReady=aiMode!=='off'&&!!$('k').value;
    if(aiMode!=='off'&&!aiReady)aiTags.push('<span class="tag w">اكتب مفتاح الإدارة أعلاه لتفعيل قارئ الذكاء الاصطناعي</span>');
-   if(aiReady&&aiMode==='fix'&&!rr.testOnly){
-    try{const mx=Math.max(1,Math.min(200,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)});
+   if(aiReady&&(aiMode==='fix'||aiMode==='full')&&!rr.testOnly){
+    try{const mx=Math.max(1,Math.min(200,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)},aiMode==='full');
+     const dn=f.reused+f.blankOld+f.fixed+f.blank,pc=Math.round(dn/Math.max(1,f.total)*100);
+     if(aiMode==='full'){aiTags.push(`<span class="tag ${pc>=100?'':'w'}">نسخ الذكاء للكتاب: ${dn} من ${f.total} صفحة (${pc}%)${pc<100?` — المتبقي نحو ${Math.ceil((f.total-dn)/mx)} يوم بهذا الحد`:' — اكتمل'}</span>`);if(pc<100&&f.quota)resumeFlag=true}
+     if(f.regPages)aiTags.push(`<span class="tag">قراءة بالمناطق: ${f.regPages} صفحة (الذكاء قرأ الأجزاء المشكوك فيها فقط بدقة أعلى)</span>`);
      if(f.reused)aiTags.push(`<span class="tag">صفحات محفوظة من قراءة الذكاء السابقة: ${f.reused} (لم تُحسب من الحصة)</span>`);
      if(f.bad)aiTags.push(`<span class="tag ${f.fixed?'':'w'}">صفحات تحتاج الذكاء: ${f.bad} (منها معادلات: ${f.math}) · قرأها الذكاء: ${f.fixed}${f.blank?` · فارغة/أغلفة: ${f.blank}`:''}${f.bad>f.tried&&!f.quota?` · تبقّى ${f.bad-f.tried}: أعد القراءة (يكمل من حيث وقف)`:''}</span>`);
      if(f.quota)aiTags.push('<span class="tag b">انتهت حصة الذكاء اليومية: كمّل غدًا أو ارفع AI_READ_DAILY</span>');
@@ -618,7 +712,18 @@ $('read').onclick=async()=>{
   built=out;$('up').disabled=testOnly||!out.some(o=>o.chunks.length);say((testOnly?'هذي تجربة فقط ولن تُرفع: إذا العينة سليمة غيّر الخيار إلى «تلقائي» أو «إجباري» وأعد القراءة. ':'')+'انتهت القراءة. راجع العينة: إذا كانت الجمل العربية سليمة وأرقام الصفحات منطقية، أكّد وارفع.','ok');
  }catch(e){say('تعذّرت قراءة الملف: '+(e&&e.message||e),'bad')}
  bar.hidden=true;fill.style.width='0';$('read').disabled=false;$('stop').hidden=true;
+ if(resumeFlag&&$('autoc').checked&&!stopFlag){resumeFlag=false;autoResume()}
 };
+// بعد انتهاء حصة الذكاء: ننتظر تجدّدها (00:06 بتوقيت UTC = 03:06 بتوقيت الرياض) ثم نعيد القراءة؛ الصفحات المقروءة محفوظة فيكمل من حيث وقف.
+async function autoResume(){
+ const n=new Date(),at=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),0,6));if(at<=n)at.setUTCDate(at.getUTCDate()+1);
+ KEEP.on();$('stop').hidden=false;stopFlag=false;$('read').disabled=true;$('stop').onclick=()=>{stopFlag=true;say('أُلغي الإكمال التلقائي.')};
+ const hhmm=at.toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'});
+ while(Date.now()<at&&!stopFlag){const m=Math.ceil((at-Date.now())/60000);say(`انتهت حصة الذكاء اليوم. سأكمل نسخ الكتاب تلقائيًا بعد ${Math.floor(m/60)} ساعة و${m%60} دقيقة (الساعة ${hhmm} بتوقيت الرياض). اترك هذه الصفحة مفتوحة ولا تغلق المتصفح.`);await KEEP.sleep(3000)}
+ KEEP.off();$('stop').hidden=true;$('read').disabled=false;
+ if(!stopFlag)$('read').click();
+}
+window.autoResume=autoResume;
 async function call(b){
  const r=await fetch('/mudrik-admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:$('k').value,...b})});
  let j={};try{j=await r.json()}catch{}

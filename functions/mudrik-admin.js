@@ -48,7 +48,7 @@ export async function onRequestPost({request,env}){
  let b,raw;try{raw=await request.text();if(raw.length>1_600_000)return J({error:'حجم الطلب كبير جدًا.'},413);b=JSON.parse(raw)}catch{return J({error:'صيغة الطلب غير صحيحة.'},400)}
  if(!await keyOk(b.key,env.ADMIN_KEY)){failed(ip);return J({error:'مفتاح الإدارة غير صحيح.'},401)}
  clearFails(ip);
- const big=new Set(['kb2put','ai_ocr']);
+ const big=new Set(['kb2put','ai_ocr','ai_ocr_regions']);
  if(raw.length>120_000&&!big.has(b.action))return J({error:'حجم الطلب كبير جدًا.'},413);
 
  if(typeof b.action==='string'&&b.action.startsWith('ai_')){const r=await bookAi(env,b);if(r)return r}

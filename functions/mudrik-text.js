@@ -224,6 +224,65 @@ function verifyOutline(entries,pages){
  });
  return ok.length>=Math.max(2,Math.ceil(entries.length*0.4))?ok:null;
 }
+
+// ===== قراءة بالمناطق: الذكاء يقرأ فقط الأجزاء المشكوك فيها من الصفحة المقروءة بالـOCR (معادلات، جداول، أشكال، أسطر ضعيفة الثقة) =====
+// lines: [{t,c,b:[x0,y0,x1,y1]}]، ink: شبكة gw×gh فيها 1 إن وُجد حبر في الخانة، W/H أبعاد الصفحة بالبكسل.
+const MATHY=/[=<>≤≥±×÷√∑∫^]|\b[A-Za-z]\s*[=,;]\s*[-—–\d]|\d\s*[\/+\-—–]\s*\d|\(\s*[-—–]?\d[\d.,\s—–-]*\)/;
+function susLine(l,confMin){
+ const t=String(l.t||''),ar=(t.match(/[ء-ي]/g)||[]).length,lat=(t.match(/[A-Za-z]/g)||[]).length,dig=/\d/.test(t);
+ if((l.c||0)<confMin)return true;
+ if(dig&&MATHY.test(t))return true;
+ if(lat>=3&&ar<lat*1.2)return true;           // أحرف لاتينية بين عربية قليلة: غالبًا معادلة أو OCR تالف
+ if(!ar&&!lat&&t.replace(/\s/g,'').length>2&&!/^[\d٠-٩\s.,:;()\-–—/]+$/.test(t))return true; // رموز فقط
+ return false;
+}
+function planRegions(o){
+ const W=o.W,H=o.H,lines=o.lines||[],cm=o.confMin||78,gw=o.gw||0,gh=o.gh||0,ink=o.ink;
+ if(!W||!H)return{full:false,regions:[],frac:0};
+ const lh=lines.length?lines.map(l=>l.b[3]-l.b[1]).sort((a,b)=>a-b)[Math.floor(lines.length/2)]||30:30;
+ let rs=[];
+ // 1) أسطر مشكوك فيها، تُدمج الأسطر المتجاورة عموديًا
+ const sus=lines.map((l,i)=>({i,b:l.b})).filter(x=>susLine(lines[x.i],cm)).sort((a,b)=>a.b[1]-b.b[1]);
+ for(const x of sus){const last=rs[rs.length-1];
+  if(last&&x.b[1]-last.y1<=lh*.9){last.y1=Math.max(last.y1,x.b[3]);last.x0=Math.min(last.x0,x.b[0]);last.x1=Math.max(last.x1,x.b[2])}
+  else rs.push({x0:x.b[0],y0:x.b[1],x1:x.b[2],y1:x.b[3],kind:'math'})}
+ // 2) حبر غير مغطّى بأي سطر مقروء (أشكال، جداول، نص فاتته القراءة)
+ if(ink&&gw&&gh){
+  const cw=W/gw,ch=H/gh,cov=new Uint8Array(gw*gh);
+  for(const l of lines){const a=Math.max(0,Math.floor(l.b[0]/cw)-1),b=Math.min(gw-1,Math.ceil(l.b[2]/cw)+1),c=Math.max(0,Math.floor(l.b[1]/ch)-1),d=Math.min(gh-1,Math.ceil(l.b[3]/ch)+1);for(let y=c;y<=d;y++)for(let x=a;x<=b;x++)cov[y*gw+x]=1}
+  const seen=new Uint8Array(gw*gh);
+  for(let y0=0;y0<gh;y0++)for(let x0=0;x0<gw;x0++){const k0=y0*gw+x0;if(!ink[k0]||cov[k0]||seen[k0])continue;
+   const st=[k0];seen[k0]=1;let n=0,mx=x0,Mx=x0,my=y0,My=y0;
+   while(st.length){const k=st.pop(),x=k%gw,y=(k/gw)|0;n++;if(x<mx)mx=x;if(x>Mx)Mx=x;if(y<my)my=y;if(y>My)My=y;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const nk=ny*gw+nx;if(ink[nk]&&!cov[nk]&&!seen[nk]){seen[nk]=1;st.push(nk)}}}
+   if(n>=10&&Mx-mx>=2&&My-my>=2)rs.push({x0:mx*cw,y0:my*ch,x1:(Mx+1)*cw,y1:(My+1)*ch,kind:'gap'})}
+ }
+ // 3) هوامش ثم دمج المتداخل
+ const padY=lh*.4,padX=Math.max(12,lh*.5);
+ rs=rs.map(r=>({...r,x0:Math.max(0,r.x0-padX),y0:Math.max(0,r.y0-padY),x1:Math.min(W,r.x1+padX),y1:Math.min(H,r.y1+padY)}));
+ for(let ch=true;ch;){ch=false;
+  outer:for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const a=rs[i],b=rs[j];
+   if(a.x0<=b.x1&&b.x0<=a.x1&&a.y0<=b.y1+lh*.3&&b.y0<=a.y1+lh*.3){rs[i]={x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1),kind:a.kind==='gap'&&b.kind==='gap'?'gap':'math'};rs.splice(j,1);ch=true;break outer}}}
+ // 4) الأسطر التي تقع داخل كل منطقة تُستبدل بنص الذكاء
+ rs.forEach(r=>{r.li=[];lines.forEach((l,i)=>{const cx=(l.b[0]+l.b[2])/2,cy=(l.b[1]+l.b[3])/2;if(cx>=r.x0&&cx<=r.x1&&cy>=r.y0&&cy<=r.y1)r.li.push(i)});if(!r.li.length)r.kind='gap'});
+ rs.sort((a,b)=>a.y0-b.y0||b.x1-a.x1);
+ const frac=rs.reduce((a,r)=>a+(r.x1-r.x0)*(r.y1-r.y0),0)/(W*H);
+ if(frac>.6||rs.length>8)return{full:true,regions:[],frac:1};
+ return{full:false,regions:rs.map(r=>({x0:Math.round(r.x0),y0:Math.round(r.y0),x1:Math.round(r.x1),y1:Math.round(r.y1),kind:r.kind,li:r.li})),frac:Math.round(frac*100)/100};
+}
+// يدمج نصوص الذكاء (texts[i] لكل منطقة، أو null إن فشلت) مع أسطر الـOCR بالترتيب.
+function mergeRegions(lines,regions,texts){
+ const drop=new Set(),at=new Map(),tail=[];
+ regions.forEach((r,i)=>{const tx=texts[i];if(tx==null||!String(tx).trim())return;
+  const ls=String(tx).split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);if(!ls.length)return;
+  r.li.forEach(k=>drop.add(k));
+  if(r.li.length)at.set(r.li[0],(at.get(r.li[0])||[]).concat(ls));
+  else{ // منطقة بلا أسطر: تدخل قبل أول سطر يقع تحتها
+   let k=lines.findIndex(l=>l.b[1]>r.y0&&!drop.has(lines.indexOf(l)));if(k<0)tail.push(...ls);else at.set(k,(at.get(k)||[]).concat(ls))}});
+ const out=[];
+ lines.forEach((l,i)=>{if(at.has(i))out.push(...at.get(i));if(!drop.has(i))out.push(l.t)});
+ return out.concat(tail);
+}
 /*END TEXT-LIB*/
 
-export{AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect};
+export{planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect};
