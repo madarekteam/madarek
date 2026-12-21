@@ -8,9 +8,14 @@ const OUTLINE_SYS = 'أنت تستخرج فهرس كتاب مدرسي سعودي
 const NO_THINK = { chat_template_kwargs: { enable_thinking: false } };
 
 const day = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // بتوقيت الرياض
-const limitOf = env => Math.max(1, Math.min(500, Number(env.AI_READ_DAILY) || 40));
-async function used(env) { try { const v = await env.KB.get('aiu:' + day(), 'json'); return Number(v && v.n) || 0; } catch { return 0; } }
-async function bump(env, n) { try { const u = await used(env); await env.KB.put('aiu:' + day(), JSON.stringify({ n: u + n }), { expirationTtl: 172800 }); } catch { /* تجاهل */ } }
+const limitOf = env => Math.max(1, Math.min(2000, Number(env.AI_READ_DAILY) || 120));
+// ميزانية وحدات Workers AI اليومية المسموحة لقراءة الكتب (الباقي من الـ10,000 المجانية يبقى لأجوبة الطلاب). تُضبط بـ AI_READ_NEURONS.
+const budgetOf = env => Math.max(500, Number(env.AI_READ_NEURONS) || 6000);
+// تقدير وحدات Workers AI (Neurons) من عدد الرموز: gemma-4-26b ≈ 9091 وحدة لكل مليون رمز إدخال و27273 لكل مليون رمز إخراج (تسعير Cloudflare المنشور).
+const neu = r => { const u = r && r.usage; return u ? (Number(u.prompt_tokens) || 0) * 0.009091 + (Number(u.completion_tokens) || 0) * 0.027273 : 0; };
+async function usedRec(env) { try { const v = await env.KB.get('aiu:' + day(), 'json'); return { n: Number(v && v.n) || 0, nu: Number(v && v.nu) || 0 }; } catch { return { n: 0, nu: 0 }; } }
+async function used(env) { return (await usedRec(env)).n; }
+async function bump(env, n, nu = 0) { try { const u = await usedRec(env); await env.KB.put('aiu:' + day(), JSON.stringify({ n: u.n + n, nu: Math.round((u.nu + nu) * 10) / 10 }), { expirationTtl: 172800 }); } catch { /* تجاهل */ } }
 
 export function parseJSON(t) {
   const m = /\{[\s\S]*\}/.exec(String(t || '')); if (!m) return null;
@@ -39,7 +44,7 @@ export function cleanOutline(j) {
 
 export async function bookAi(env, b) {
   const a = b.action;
-  if (a === 'ai_usage') { const n = await used(env), lim = limitOf(env); return J({ limit: lim, left: Math.max(0, Math.floor(lim - n)), used: Math.round(n * 10) / 10, enabled: !!(env.AI || env.ANTHROPIC_API_KEY) }); }
+  if (a === 'ai_usage') { const rec = await usedRec(env), n = rec.n, lim = limitOf(env); return J({ neurons: Math.round(rec.nu), budget: budgetOf(env), limit: lim, left: Math.max(0, Math.floor(lim - n)), used: Math.round(n * 10) / 10, enabled: !!(env.AI || env.ANTHROPIC_API_KEY) }); }
   if (a !== 'ai_ocr' && a !== 'ai_ocr_regions' && a !== 'ai_review' && a !== 'ai_outline') return null;
   if (!env.AI && !env.ANTHROPIC_API_KEY) return J({ error: 'الذكاء الاصطناعي غير مربوط (Workers AI).' }, 503);
 
@@ -47,34 +52,38 @@ export async function bookAi(env, b) {
     // قراءة مناطق مقصوصة من صفحة واحدة (معادلات/جداول/أشكال). تُحسب من الحصة بنسبة مساحتها من الصفحة.
     const imgs = (Array.isArray(b.images) ? b.images : []).slice(0, 8), kinds = Array.isArray(b.kinds) ? b.kinds : [];
     if (!imgs.length || imgs.some(x => !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(String(x)) || String(x).length < 300 || String(x).length > 700_000)) return J({ error: 'صور المناطق غير صالحة (JPEG حتى 700KB لكل منطقة).' }, 400);
-    const lim = limitOf(env), u = await used(env);
+    const lim = limitOf(env), rec0 = await usedRec(env), u = rec0.n;
+    if (rec0.nu >= budgetOf(env)) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (ميزانية ${budgetOf(env)} وحدة محجوزة لقراءة الكتب؛ الباقي لأجوبة الطلاب). تتجدد غدًا.`, left: 0 }, 429);
     if (u >= lim) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (${lim} صفحة). تتجدد غدًا، أو ارفع AI_READ_DAILY.`, left: 0 }, 429);
     const cost = Math.max(0.15, Math.min(1, Number(b.frac) || 0.5));
     const sysOf = k => OCR_SYS + (k === 'gap' ? ' هذه قطعة مقصوصة من صفحة وقد تحوي شكلًا أو رسمًا أو جدولًا أو نصًا فاته الاستخراج: انقل كل نص فيها، وصف الشكل بدقة بين [شكل: ...] مع كل رموزه وأرقامه.' : ' هذه قطعة مقصوصة من صفحة (غالبًا معادلات أو أسطر صعبة القراءة): انقل ما فيها فقط حرفيًا، بدقة تامة في الرموز والأرقام والأسس والكسور والجذور.');
-    const one = async (img, k) => {
+    const one = async (img, k, add) => {
       try {
         const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: sysOf(k) }, { role: 'user', content: [{ type: 'text', text: 'انقل ما في هذه القطعة.' }, { type: 'image_url', image_url: { url: img } }] }], max_completion_tokens: 1500, temperature: 0, ...NO_THINK });
+        add && add(neu(r));
         const t = textOf(r).trim().replace(/^```[a-z]*\n?|```$/gi, '').trim();
         return /^\[صفحة بلا نص\]$/.test(t) || t.length < 2 ? '' : t.slice(0, 6000);
       } catch (e) { return null; }
     };
-    const texts = await Promise.all(imgs.map((im, i) => one(im, kinds[i])));
+    let nu = 0;
+    const texts = await Promise.all(imgs.map((im, i) => one(im, kinds[i], v => { nu += v; })));
     if (texts.every(t => t === null)) return J({ error: 'تعذّرت قراءة المناطق بالذكاء.' }, 502);
-    await bump(env, cost);
+    await bump(env, cost, nu);
     return J({ texts, left: Math.max(0, Math.floor(lim - u - cost)) });
   }
 
   if (a === 'ai_ocr') {
     const img = String(b.image || '');
     if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img) || img.length < 500 || img.length > 1_300_000) return J({ error: 'صورة الصفحة غير صالحة (JPEG حتى 1MB).' }, 400);
-    const lim = limitOf(env), u = await used(env);
+    const lim = limitOf(env), rec0 = await usedRec(env), u = rec0.n;
+    if (rec0.nu >= budgetOf(env)) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (ميزانية ${budgetOf(env)} وحدة محجوزة لقراءة الكتب؛ الباقي لأجوبة الطلاب). تتجدد غدًا.`, left: 0 }, 429);
     if (u >= lim) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (${lim} صفحة). تتجدد غدًا، أو ارفع AI_READ_DAILY.`, left: 0 }, 429);
-    let text = '';
+    let text = '', lastR = null;
     try {
       const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: OCR_SYS }, { role: 'user', content: [{ type: 'text', text: 'انقل نص هذه الصفحة' + (b.n ? ` (صفحة ${Number(b.n) || ''})` : '') + '.' }, { type: 'image_url', image_url: { url: img } }] }], max_completion_tokens: 3000, temperature: 0, ...NO_THINK });
-      text = textOf(r).trim();
+      lastR = r; text = textOf(r).trim();
     } catch (e) { return J({ error: 'تعذّرت قراءة الصفحة بالذكاء: ' + s(e && e.message, 120) }, 502); }
-    await bump(env, 1);
+    await bump(env, 1, neu(lastR));
     text = text.replace(/^```[a-z]*\n?|```$/gi, '').trim();
     const blank = /^\[صفحة بلا نص\]$/.test(text) || text.length < 3;
     return J({ text: blank ? '' : text.slice(0, 12000), blank, left: Math.max(0, lim - u - 1) });

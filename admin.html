@@ -43,7 +43,7 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <div class="c" style="background:#f4f7ff;border:1px solid #c9d6ff;margin:12px 0"><h2 style="font-size:1rem;margin:0 0 6px">قارئ الكتب بالذكاء الاصطناعي</h2>
 <p class="s" style="margin:0 0 8px">يفحص جودة القراءة، ويرتّب الوحدات والدروس من فهرس الكتاب، ويعيد قراءة الصفحات الرديئة أو الممسوحة من صورتها. يعمل بعد مفتاح الإدارة، ويستهلك من حصة الذكاء المجانية اليومية.</p>
 <div class="r3"><label>وضع الذكاء<select id="aiw"><option value="review">فحص الجودة فقط (سريع)</option><option value="outline">فحص + فهرس الوحدات والدروس</option><option value="fix">فحص + فهرس + إعادة قراءة الأجزاء المشكوك فيها بالذكاء (موصى به)</option><option value="full">نسخ كامل: الذكاء يقرأ كل صفحة (يكمل عبر الأيام)</option><option value="off">بدون ذكاء اصطناعي</option></select></label>
-<label>أقصى صفحات تُقرأ بالذكاء في هذا التشغيل<input id="aimax" inputmode="numeric" value="20" maxlength="3"></label>
+<label>أقصى صفحات تُقرأ بالذكاء في هذا التشغيل<input id="aimax" inputmode="numeric" value="20" maxlength="4"></label>
 <label>حصة اليوم<button id="aiu" class="g" type="button" style="width:100%">عرض المتبقي</button></label></div>
 <label style="font-weight:400;display:block;margin:8px 0 0"><input type="checkbox" id="autoc">أكمل تلقائيًا كل يوم بعد تجدّد الحصة (اترك هذه الصفحة مفتوحة؛ يناسب وضع «نسخ كامل»)</label>
 <div id="aim" class="s" role="status"></div></div>
@@ -580,7 +580,7 @@ $('files').onchange=e=>{
  built=null;$('up').disabled=true;$('prev').innerHTML='';renderRows();
 };
 const aiSay=t=>{$('aim').textContent=t};
-$('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${j.used} من ${j.limit} صفحة؛ المتبقي ${j.left}.`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
+$('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${Math.round(j.used)} من ${j.limit} صفحة؛ المتبقي ${j.left}.${j.neurons?` استهلاك قراءة الكتب تقديريًا ${j.neurons} وحدة من ميزانية ${j.budget} (من 10,000 وحدة مجانية يوميًا تتقاسمها مع أجوبة الطلاب).`:''}`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
 // صفحة فيها معادلات كثيرة (رموز العمليات مع أرقام): نقرؤها بالذكاء لأن OCR والنص الخام يخربان الكسور والأسس.
 const mathScore=lines=>lines.filter(l=>(/[=<>≤≥±×÷√∑∫^]|\d\s*[/+\-—–]\s*\d|\b[A-Za-z]\s*[=,;]\s*[-—–\d]|\(\s*[-—–]?\d[\d.,\s—–-]*\)/.test(l))&&/\d/.test(l)).length;
 async function aiFixPages(file,pages,max,say2,full){
@@ -667,7 +667,7 @@ $('read').onclick=async()=>{
    const aiReady=aiMode!=='off'&&!!$('k').value;
    if(aiMode!=='off'&&!aiReady)aiTags.push('<span class="tag w">اكتب مفتاح الإدارة أعلاه لتفعيل قارئ الذكاء الاصطناعي</span>');
    if(aiReady&&(aiMode==='fix'||aiMode==='full')&&!rr.testOnly){
-    try{const mx=Math.max(1,Math.min(200,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)},aiMode==='full');
+    try{const mx=Math.max(1,Math.min(1000,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)},aiMode==='full');
      const dn=f.reused+f.blankOld+f.fixed+f.blank,pc=Math.round(dn/Math.max(1,f.total)*100);
      if(aiMode==='full'){aiTags.push(`<span class="tag ${pc>=100?'':'w'}">نسخ الذكاء للكتاب: ${dn} من ${f.total} صفحة (${pc}%)${pc<100?` — المتبقي نحو ${Math.ceil((f.total-dn)/mx)} يوم بهذا الحد`:' — اكتمل'}</span>`);if(pc<100&&f.quota)resumeFlag=true}
      if(f.regPages)aiTags.push(`<span class="tag">قراءة بالمناطق: ${f.regPages} صفحة (الذكاء قرأ الأجزاء المشكوك فيها فقط بدقة أعلى)</span>`);
