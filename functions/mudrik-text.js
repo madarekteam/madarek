@@ -283,6 +283,44 @@ function mergeRegions(lines,regions,texts){
  lines.forEach((l,i)=>{if(at.has(i))out.push(...at.get(i));if(!drop.has(i))out.push(l.t)});
  return out.concat(tail);
 }
+
+// ===== فحص حسابي محلي مجاني: أي سلسلة مساواة أرقام فقط (مثل 15/30 = 0.5) نحسبها ونتأكد أنها تتطابق؛ إن لم تتطابق فالقراءة أخطأت رقمًا =====
+function arithEval(src){
+ let i=0;const s=src.replace(/\s+/g,'');
+ const peek=()=>s[i],num=()=>{const m=/^\d+(\.\d+)?/.exec(s.slice(i));if(!m)return NaN;i+=m[0].length;return parseFloat(m[0])};
+ function prim(){if(s[i]==='('){i++;const v=expr();if(s[i]!==')')return NaN;i++;return v}
+  if(s.startsWith('sqrt(',i)){i+=5;const v=expr();if(s[i]!==')')return NaN;i++;return v<0?NaN:Math.sqrt(v)}
+  return num()}
+ function un(){if(peek()==='-'){i++;return -un()}if(peek()==='+'){i++;return un()}return prim()}
+ function pow(){const b=un();if(peek()==='^'){i++;return Math.pow(b,pow())}return b}
+ function term(){let v=pow();while(peek()==='*'||peek()==='/'){const o=s[i++],r=pow();v=o==='*'?v*r:v/r}return v}
+ function expr(){let v=term();while(peek()==='+'||peek()==='-'){const o=s[i++],r=term();v=o==='+'?v+r:v-r}return v}
+ const v=expr();return i===s.length&&Number.isFinite(v)?v:NaN;
+}
+function mathToEval(m){
+ let t=String(m).replace(/\\left|\\right|\\,|\\;|\\!/g,'').replace(/\\times|\\cdot|×|·/g,'*').replace(/\\div|÷/g,'/').replace(/[−–—]/g,'-').replace(/\\approx|≈/g,'~').replace(/\\dfrac/g,'\\frac');
+ for(let k=0;k<6&&/\\frac\{[^{}]*\}\{[^{}]*\}/.test(t);k++)t=t.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,'(($1)/($2))');
+ for(let k=0;k<6&&/\\sqrt\{[^{}]*\}/.test(t);k++)t=t.replace(/\\sqrt\{([^{}]*)\}/g,'sqrt($1)');
+ return t.replace(/\^\{([^{}]*)\}/g,'^($1)').replace(/(\d),(\d{3})/g,'$1$2');
+}
+// يرجع الأسطر التي فيها مساواة رقمية لا تتطابق.
+function arithFlags(lines){
+ const bad=[];
+ for(const ln of lines||[]){
+  const segs=[...String(ln).matchAll(/\$([^$]+)\$/g)].map(m=>m[1]);
+  if(!segs.length&&!/[ء-ي]/.test(ln)&&/\d/.test(ln)&&/[=≈]/.test(ln))segs.push(String(ln));
+  for(const sg of segs){
+   if(/%|[A-Za-z]/.test(sg.replace(/\\(frac|dfrac|sqrt|times|cdot|div|approx|left|right)/g,'')))continue;
+   const t=mathToEval(sg);if(!/[=~]/.test(t)||!/^[\d.+\-*/()^=~\s]*(sqrt\([\d.+\-*/()^\s]*\)[\d.+\-*/()^=~\s]*)*$/.test(t))continue;
+   const parts=t.split(/(=|~)/),vals=[],ops=[];let okp=true;
+   for(let k=0;k<parts.length;k++){if(k%2){ops.push(parts[k])}else{const v=arithEval(parts[k]);if(Number.isNaN(v)){okp=false;break}vals.push(v)}}
+   if(!okp||vals.length<2)continue;
+   for(let k=0;k<ops.length;k++){const a=vals[k],b=vals[k+1],sc=Math.max(1e-9,Math.abs(a),Math.abs(b)),tol=ops[k]==='='?0.006:0.04;if(Math.abs(a-b)/sc>tol&&Math.abs(a-b)>0.006){bad.push(ln);okp=false;break}}
+   if(!okp)break;
+  }
+ }
+ return bad;
+}
 /*END TEXT-LIB*/
 
-export{planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect};
+export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect};

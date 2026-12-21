@@ -20,6 +20,15 @@ button{font:600 1rem 'IBM Plex Sans Arabic',Tahoma,sans-serif;border:0;border-ra
 details{margin-top:10px}summary{cursor:pointer;font-weight:600}
 a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margin:2px 0}
 @media(max-width:600px){.r,.r3{grid-template-columns:1fr}}
+
+#rev{margin-top:14px;border:1px solid var(--bd,#d9dee5);border-radius:14px;padding:12px;background:var(--card,#fff)}
+#rev .rbar{align-items:center;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#rev .chip{width:auto;min-height:0;margin:0;line-height:1.4;box-shadow:none;border:1px solid #c9d1da;background:transparent;border-radius:999px;padding:3px 10px;font:inherit;font-size:.82rem;cursor:pointer;color:inherit}
+#rev .chip.on{background:#0b5cad;color:#fff;border-color:#0b5cad}#rev .chip.w{border-color:#c77d00}#rev .chip.b{border-color:#c62828}#rev .chip.ok{border-color:#2e7d32}
+#rev .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:820px){#rev .grid{grid-template-columns:1fr}}
+#rev .img{max-height:72vh;overflow:auto;border:1px solid #d9dee5;border-radius:10px;background:#fff}#rev canvas{display:block;width:100%;cursor:zoom-in}#rev .img.z canvas{width:200%;cursor:zoom-out}
+#rev textarea{width:100%;min-height:62vh;font:15px/1.7 system-ui,Tahoma,sans-serif;border:1px solid #c9d1da;border-radius:10px;padding:10px;box-sizing:border-box;background:transparent;color:inherit}
+#rev .btns button.g{width:auto;padding:8px 16px}#rev .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 </style></head><body><main>
 <h1>إدارة مُدرك</h1><p class="s">من هنا ترفع كتب عين (PDF) لمُدرك ليجيب منها ويذكر الدرس والصفحة. لا تحتاج نسخ ولصق.</p>
 
@@ -50,6 +59,7 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <button id="read" type="button" disabled>قراءة الملفات ومعاينتها</button> <button id="stop" type="button" hidden style="background:#a33232">إيقاف القراءة</button>
 <div class="bar" id="bar" hidden><i></i></div>
 <div id="prev"></div>
+<section id="rev" hidden aria-label="مراجعة الصفحات"></section>
 
 <h2 style="margin-top:22px"><span class="step">3</span>ارفع إلى مُدرك</h2>
 <label style="font-weight:400"><input type="checkbox" id="verified">أؤكد أنني راجعت أن هذه الملفات هي كتب الطالب الصحيحة من منصة عين، وأن لمدرستنا حق استخدامها</label>
@@ -365,6 +375,44 @@ function mergeRegions(lines,regions,texts){
  lines.forEach((l,i)=>{if(at.has(i))out.push(...at.get(i));if(!drop.has(i))out.push(l.t)});
  return out.concat(tail);
 }
+
+// ===== فحص حسابي محلي مجاني: أي سلسلة مساواة أرقام فقط (مثل 15/30 = 0.5) نحسبها ونتأكد أنها تتطابق؛ إن لم تتطابق فالقراءة أخطأت رقمًا =====
+function arithEval(src){
+ let i=0;const s=src.replace(/\s+/g,'');
+ const peek=()=>s[i],num=()=>{const m=/^\d+(\.\d+)?/.exec(s.slice(i));if(!m)return NaN;i+=m[0].length;return parseFloat(m[0])};
+ function prim(){if(s[i]==='('){i++;const v=expr();if(s[i]!==')')return NaN;i++;return v}
+  if(s.startsWith('sqrt(',i)){i+=5;const v=expr();if(s[i]!==')')return NaN;i++;return v<0?NaN:Math.sqrt(v)}
+  return num()}
+ function un(){if(peek()==='-'){i++;return -un()}if(peek()==='+'){i++;return un()}return prim()}
+ function pow(){const b=un();if(peek()==='^'){i++;return Math.pow(b,pow())}return b}
+ function term(){let v=pow();while(peek()==='*'||peek()==='/'){const o=s[i++],r=pow();v=o==='*'?v*r:v/r}return v}
+ function expr(){let v=term();while(peek()==='+'||peek()==='-'){const o=s[i++],r=term();v=o==='+'?v+r:v-r}return v}
+ const v=expr();return i===s.length&&Number.isFinite(v)?v:NaN;
+}
+function mathToEval(m){
+ let t=String(m).replace(/\\left|\\right|\\,|\\;|\\!/g,'').replace(/\\times|\\cdot|×|·/g,'*').replace(/\\div|÷/g,'/').replace(/[−–—]/g,'-').replace(/\\approx|≈/g,'~').replace(/\\dfrac/g,'\\frac');
+ for(let k=0;k<6&&/\\frac\{[^{}]*\}\{[^{}]*\}/.test(t);k++)t=t.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g,'(($1)/($2))');
+ for(let k=0;k<6&&/\\sqrt\{[^{}]*\}/.test(t);k++)t=t.replace(/\\sqrt\{([^{}]*)\}/g,'sqrt($1)');
+ return t.replace(/\^\{([^{}]*)\}/g,'^($1)').replace(/(\d),(\d{3})/g,'$1$2');
+}
+// يرجع الأسطر التي فيها مساواة رقمية لا تتطابق.
+function arithFlags(lines){
+ const bad=[];
+ for(const ln of lines||[]){
+  const segs=[...String(ln).matchAll(/\$([^$]+)\$/g)].map(m=>m[1]);
+  if(!segs.length&&!/[ء-ي]/.test(ln)&&/\d/.test(ln)&&/[=≈]/.test(ln))segs.push(String(ln));
+  for(const sg of segs){
+   if(/%|[A-Za-z]/.test(sg.replace(/\\(frac|dfrac|sqrt|times|cdot|div|approx|left|right)/g,'')))continue;
+   const t=mathToEval(sg);if(!/[=~]/.test(t)||!/^[\d.+\-*/()^=~\s]*(sqrt\([\d.+\-*/()^\s]*\)[\d.+\-*/()^=~\s]*)*$/.test(t))continue;
+   const parts=t.split(/(=|~)/),vals=[],ops=[];let okp=true;
+   for(let k=0;k<parts.length;k++){if(k%2){ops.push(parts[k])}else{const v=arithEval(parts[k]);if(Number.isNaN(v)){okp=false;break}vals.push(v)}}
+   if(!okp||vals.length<2)continue;
+   for(let k=0;k<ops.length;k++){const a=vals[k],b=vals[k+1],sc=Math.max(1e-9,Math.abs(a),Math.abs(b)),tol=ops[k]==='='?0.006:0.04;if(Math.abs(a-b)/sc>tol&&Math.abs(a-b)>0.006){bad.push(ln);okp=false;break}}
+   if(!okp)break;
+  }
+ }
+ return bad;
+}
 /*END TEXT-LIB*/
 const $=s=>document.getElementById(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -650,6 +698,49 @@ async function aiReviewFor(pg){
  for(let t=0;t<k;t++){const p=withText[Math.floor((t+.5)*withText.length/k)];sample.push({n:p.n,t:p.lines.join('\n').slice(0,1100)})}
  return (await call({action:'ai_review',pages:sample})).review||null;
 }
+
+// ===== مراجعة الصفحات: صورة الصفحة بجانب النص المقروء، وتصحيح يدوي يُحفظ ويتقدّم على كل قراءة آلية (مجاني ودقيق 100%) =====
+async function loadManual(file){const c=await IDB.get(ckey(file,'man'));return(c&&c.man)||{}}
+async function saveManual(file,man){await IDB.put(ckey(file,'man'),{man})}
+async function applyManual(file,pages){const man=await loadManual(file);let n=0;pages.forEach((p,i)=>{const l=man[p.idx];if(l&&l.length){pages[i]={idx:p.idx,lines:l.slice(),aiDone:true,manual:true};n++}});return n}
+function pageFlags(p){
+ if(p.manual)return[];const f=[],why=badPage(p.lines),ms=mathScore(p.lines);
+ if(why&&why!=='empty')f.push(['b','نص تالف']);
+ if(arithFlags(p.lines).length)f.push(['b','حساب لا يتطابق']);
+ if(formulaSuspect(p.lines)>=2)f.push(['w','معادلة مشكوك فيها']);
+ if(p.conf&&p.conf<70&&p.lines.length>2)f.push(['w','ثقة OCR ضعيفة']);
+ if(!p.aiDone&&(ms>=3||(p.plan&&!p.plan.full&&p.plan.regions&&p.plan.regions.length)))f.push(['w','لم يقرأها الذكاء وفيها معادلات']);
+ return f}
+let RV=null;const revStore=[];
+async function openReview(r,pages,startIdx){
+ const box=$('rev');box.hidden=false;
+ if(!RV||RV.file!==r.file){if(RV&&RV.task){try{RV.task.destroy()}catch{}}
+  const lib=await loadPdfJs(),task=lib.getDocument({data:new Uint8Array(await r.file.arrayBuffer()),isEvalSupported:false});RV={file:r.file,task,doc:await task.promise,man:await loadManual(r.file)}}
+ RV.pages=pages;RV.cur=null;
+ const flagged=()=>pages.map((p,i)=>({i,f:pageFlags(p)})).filter(x=>x.f.length).sort((a,b)=>(b.f.some(y=>y[0]==='b')-a.f.some(y=>y[0]==='b'))||b.f.length-a.f.length||a.i-b.i);
+ const draw=()=>{
+  const fl=flagged(),chips=fl.slice(0,60).map(x=>`<button class="chip ${x.f.some(y=>y[0]==='b')?'b':'w'} ${RV.cur===x.i?'on':''}" data-i="${x.i}" title="${esc(x.f.map(y=>y[1]).join('، '))}">${pages[x.i].idx}</button>`).join('');
+  const edited=Object.keys(RV.man).length;
+  box.innerHTML=`<b>مراجعة صفحات «${esc(r.title)}»</b> — ${fl.length} صفحة مشكوك فيها${edited?` · ${edited} صفحة صححتها بنفسك`:''}<div class="rbar">${chips||'<span class="tag">لا صفحات مشكوك فيها</span>'}</div>
+  <div class="rbar"><label>اذهب لصفحة <input id="revGo" inputmode="numeric" style="width:70px"></label><button class="chip" id="revNext">التالي المشكوك فيه</button><button class="chip" id="revClose">إغلاق</button></div>
+  <div class="grid"><div class="img" id="revImg"><canvas id="revC" width="10" height="10"></canvas></div><div><div id="revWhy" class="rbar"></div><textarea id="revTx" dir="auto" spellcheck="false"></textarea>
+  <div class="btns"><button class="g" id="revSave" type="button">حفظ تصحيحي لهذه الصفحة</button><button class="chip" id="revUndo" type="button">إلغاء تصحيحي (يعود للقراءة الآلية بعد إعادة القراءة)</button></div>
+  <div class="hint" id="revMsg">بعد التصحيح اضغط «قراءة» لإعادة بناء الفهرس بتصحيحاتك (سريعة: كل شيء محفوظ).</div></div></div>`;
+  box.querySelectorAll('.chip[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i));
+  $('revNext').onclick=()=>{const l=flagged();if(!l.length)return;const k=l.findIndex(x=>x.i>(RV.cur==null?-1:RV.cur));show((k<0?l[0]:l[k]).i)};
+  $('revGo').onkeydown=e=>{if(e.key==='Enter'){const k=pages.findIndex(p=>p.idx===parseInt($('revGo').value,10));if(k>=0)show(k)}};
+  $('revClose').onclick=()=>{box.hidden=true;box.innerHTML=''};
+  $('revImg').onclick=()=>$('revImg').classList.toggle('z');
+  $('revSave').onclick=async()=>{if(RV.cur==null)return;const p=pages[RV.cur],ls=$('revTx').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!ls.length)return;RV.man[p.idx]=ls;await saveManual(RV.file,RV.man);
+   pages[RV.cur]={idx:p.idx,lines:ls,aiDone:true,manual:true};const k=RV.cur;draw();await show(k,true);$('revMsg').textContent=`تم حفظ تصحيح صفحة ${p.idx}. اضغط «قراءة» لتدخل تصحيحاتك في الفهرس.`};
+  $('revUndo').onclick=async()=>{if(RV.cur==null)return;const p=pages[RV.cur];delete RV.man[p.idx];await saveManual(RV.file,RV.man);$('revMsg').textContent=`أُلغي تصحيحك لصفحة ${p.idx}. اضغط «قراءة» ليعود النص الآلي.`}};
+ const show=async(i,keep)=>{
+  RV.cur=i;const p=pages[i];if(!keep)draw();
+  $('revTx').value=p.lines.join('\n').normalize('NFKC');$('revGo').value=p.idx;
+  $('revWhy').innerHTML=(p.manual?'<span class="chip ok">صححتها بنفسك</span>':'')+pageFlags(p).map(x=>`<span class="chip ${x[0]}">${esc(x[1])}</span>`).join('')+(p.aiDone&&!p.manual?'<span class="chip ok">قرأها الذكاء</span>':'');
+  const pg=await RV.doc.getPage(p.idx),c=$('revC'),cv=await renderPage(pg,1.6);c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);cv.width=cv.height=0;pg.cleanup()};
+ draw();const l=flagged();const st=startIdx!=null?startIdx:(l.length?l[0].i:0);if(pages.length)await show(st)}
+window.openReview=openReview;
 $('clrcache').onclick=async()=>{await IDB.clear();say('تم مسح الذاكرة المحفوظة.','ok')};
 $('read').onclick=async()=>{
  const bar=$('bar'),fill=bar.firstElementChild;bar.hidden=false;$('read').disabled=true;$('stop').hidden=false;$('stop').onclick=()=>{stopFlag=true;say('جارٍ الإيقاف…')};$('up').disabled=true;$('prev').innerHTML='';say('');
@@ -663,7 +754,8 @@ $('read').onclick=async()=>{
    if(mode==='auto'&&health.looksReversed)mode='letters';
    if(mode==='letters'){pages=pages.map(p=>p.ocrFixed?p:({idx:p.idx,lines:p.lines.map(l=>fixLetters(l))}));applied='عُكست حروف الكلمات'}
    if(mode==='words'){pages=pages.map(p=>p.ocrFixed?p:({idx:p.idx,lines:p.lines.map(l=>fixWordOrder(l))}));applied='عُكس ترتيب كلمات السطر'}
-   const aiMode=$('aiw').value,aiTags=[];let aiOutline=null,aiReview=null;
+   const manualN=await applyManual(r.file,pages);
+   const aiMode=$('aiw').value,aiTags=[];let aiOutline=null,aiReview=null;if(manualN)aiTags.push(`<span class="tag">صفحات صححتها بنفسك: ${manualN} (تتقدّم على القراءة الآلية)</span>`);
    const aiReady=aiMode!=='off'&&!!$('k').value;
    if(aiMode!=='off'&&!aiReady)aiTags.push('<span class="tag w">اكتب مفتاح الإدارة أعلاه لتفعيل قارئ الذكاء الاصطناعي</span>');
    if(aiReady&&(aiMode==='fix'||aiMode==='full')&&!rr.testOnly){
@@ -680,6 +772,8 @@ $('read').onclick=async()=>{
    if(aiReady&&(aiMode==='outline'||aiMode==='fix')&&!rr.testOnly){
     try{st.textContent='الذكاء يستخرج الفهرس…';aiOutline=await aiOutlineFor(pages)}catch(e){aiTags.push(`<span class="tag w">تعذّر فهرس الذكاء: ${esc(String(e&&e.message||e).slice(0,80))}</span>`)}
    }
+   const revPages=pages.slice(),flg=revPages.filter(p=>pageFlags(p).length).length;
+   if(!rr.testOnly)aiTags.push(`<span class="tag ${flg?'w':''}">صفحات مشكوك فيها للمراجعة: ${flg}</span><button type="button" class="g revbtn" data-r="${i}" style="padding:4px 12px;margin:0 6px">مراجعة الصفحات</button>`);
    const clean=cleanPages(pages);let pg=clean.pages;const manual=$('off').value.trim();
    if(manual!==''&&/^-?\d+$/.test(manual))pg=clean.pages.map((c,i)=>({n:pages[i].idx+Number(manual),lines:c.lines}));
    let vOut=null;if(aiOutline){vOut=verifyOutline(aiOutline,pg);aiTags.push(vOut?`<span class="tag">فهرس الذكاء: ${vOut.length} من ${aiOutline.length} عنوانًا موثّقًا بنص الكتاب</span>`:'<span class="tag w">فهرس الذكاء لم يُوثَّق بنص الكتاب فتجاهلته واستخدمت الكشف التلقائي</span>')}
@@ -702,7 +796,8 @@ $('read').onclick=async()=>{
    if(bhl.pct!=null)tags.push(`<span class="tag ${bhl.pct>=80?'':bhl.pct>=50?'w':'b'}">صفحات سليمة النص: ${bhl.pct}% (${bhl.good} من ${bhl.total})</span>`);
    if(bhl.pct!=null&&bhl.pct<60)tags.push('<span class="tag b">أغلب الصفحات رموز غير مفهومة: اختر OCR «إجباري» أو وضع الذكاء «إعادة قراءة الصفحات الرديئة»</span>');
    st.innerHTML=tags.concat(aiTags).join('');
-   out.push({r,chunks,outline,pages:pg});
+   out.push({r,chunks,outline,pages:pg});revStore[i]=revPages;
+   st.querySelectorAll('.revbtn').forEach(b=>b.onclick=()=>openReview(r,revStore[+b.dataset.r]).catch(e=>say('تعذّر فتح المراجعة: '+(e&&e.message||e),'bad')));
    const mid=Math.floor(chunks.length/2),smp=chunks.length>8?[chunks[0],chunks[mid],chunks[mid+1]]:chunks.slice(0,3);
    const sampleTxt=smp.map(c=>`[${c.u||'—'} | ${c.l||'—'} | ص ${c.p}]\n${c.t.slice(0,300)}`).join('\n\n');
    const outTxt=outline.slice(0,40).map(o=>`${o.type==='unit'?'■':'  •'} ${o.label} (ص ${o.p})`).join('\n');
