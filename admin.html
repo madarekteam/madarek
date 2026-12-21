@@ -167,7 +167,7 @@ function detectHeading(line){
  m=s.match(UNIT_RE);if(m&&!(/^[\d٠-٩]+$/.test(m[1])||/^(ال)?(اول|أول|ثان|ثاين|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|حادي)/.test(m[1])))m=null;
  if(m){const first=s.split(/\s+/)[0];let t=(m[2]||'').trim(),n=ORD_FIX[m[1]]||m[1];
   // العنوان يجب أن يكون كلمات عربية؛ وإلا فالسطر ليس عنوان فصل (جملة أو رموز).
-  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>6||JUNK_T(t)||/^(دليل الدراسة|مراجعة|تمارين|اختبار الفصل)/.test(t)))t='';
+  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>6||JUNK_T(t)||/^(دليل الدراسة|مراجعة|تمارين|اختبار)/.test(t)))t='';
   if(!t&&/[^ء-ي0-9٠-٩\s]/.test(String(m[2]||'').trim()[0]||''))return null;
   if(!t&&m[2]&&m[2].trim()&&ARW(m[2].trim())<.5)return null;
   return{type:'unit',label:((first==='الوحدة'?'الوحدة ':'الفصل ')+D2L(n)+(t?': '+t:'')).slice(0,80)}}
@@ -226,7 +226,7 @@ const ORDS=['الاول','الثاني','الثالث','الرابع','الخا�
 function chapNo(u){const w=String(u||'').replace(/^(الفصل|الوحدة)\s+/,'').split(':')[0].trim();if(/^\d+$/.test(w))return +w;const i=ORDS.indexOf(AR(w).replace(/^ال/,'ال'));return i>=0?i+1:0}
 function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',lesson='',aiOutline=null}={}){
  const ai=aiOutline&&aiOutline.length?[...aiOutline].sort((a,b)=>a.p-b.p):null;let aiI=0;
- let curU=unit,curL=lesson;const out=[];let buf=[],bufP=null,bufU=curU,bufL=curL;const outline=[];
+ let curU=unit,curL=lesson;const seenL=new Set(),lastNo=new Map();const out=[];let buf=[],bufP=null,bufU=curU,bufL=curL;const outline=[];
  const flush=()=>{if(!buf.length)return;for(const t of splitText(buf.join('\n')))out.push({b:book,e:edition,sem,u:bufU,l:bufL,p:String(bufP),t});buf=[];bufP=null};
  for(const pg of pages){
   if(pg.n<1)continue; // غلاف ومقدمات قبل الصفحة الأولى المرقّمة
@@ -241,6 +241,15 @@ function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',le
    if(h&&h.type==='unit'&&curU&&curU.split(':')[0]===h.label.split(':')[0]){ // ترويسة الفصل تتكرر في كل صفحة: لا تبدأ فصلًا جديدًا
     if(h.label.includes(':')&&!curU.includes(':')){curU=h.label;bufU=curU;const o=[...outline].reverse().find(x=>x.type==='unit');if(o)o.label=h.label}
     continue}
+   if(h&&h.type==='lesson'){
+    // ترويسة الدرس تتكرر في كل صفحة منه: العنوان نفسه لا يبدأ درسًا جديدًا في الفهرس
+    const key=h.label.replace(/^الدرس[^:]*:\s*/,'').trim();
+    if(seenL.has(key)){const o=outline.find(x=>x.type==='lesson'&&x.label.replace(/^الدرس[^:]*:\s*/,'').trim()===key);if(o&&!/^الدرس \d/.test(o.label)&&/^الدرس \d/.test(h.label)){o.label=h.label;if(curL&&curL.replace(/^الدرس[^:]*:\s*/,'').trim()===key)curL=h.label}continue}
+    // رقم الدرس لا يتراجع داخل الفصل الواحد: إن تراجع أو تكرر برقم مختلف فالأرجح أنه مقروء خطأ، فنحذف الرقم ونبقي العنوان
+    const mm=h.label.match(/^الدرس (\d+)-(\d+): (.*)$/);
+    if(mm){const last=lastNo.get(mm[1])||0;if(+mm[2]<=last)h={type:'lesson',label:'الدرس: '+mm[3]};else lastNo.set(mm[1],+mm[2])}
+    seenL.add(key);
+   }
    if(h){flush();if(h.type==='unit'){curU=h.label;curL=lesson}else curL=h.label;outline.push({type:h.type,label:h.label,p:label});bufU=curU;bufL=curL;continue}
    if(bufP==null){bufP=label;bufU=curU;bufL=curL}
    buf.push(line);
