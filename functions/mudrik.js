@@ -1,6 +1,7 @@
 // مُدرك v2.5 — Cloudflare Pages Function: مسار /mudrik
 // محادثة تعليمية: استرجاع من كتب عين الموثقة + بحث علمي اختياري + بث آمن + أوضاع تعليمية.
 import { mapText } from './mudrik-map.js';
+import { parseQuranRef, quranContext, checkQuoted, isReligious, isRuling, RELIGION_RULE, RELIGION_SOURCES } from './mudrik-quran.js';
 import { nowBlock, nowInfo, needsWeb, webSearch, webContext, webSources } from './mudrik-live.js';
 import { analyze as brainAnalyze, runPlan, planBlock, PLAN_PROMPT, verify as brainVerify } from './mudrik-brain.js';
 import { verifyIdToken, trackStudent } from './mudrik-auth.js';
@@ -24,7 +25,7 @@ const SYS=`أنت «مُدرك»: رفيق ذكي لطلاب المرحلة ال
 الكود: عند كتابة أي كود أو أمر أو نص برمجي ضعه دائمًا داخل كتلة بثلاث علامات \`\`\` مع اسم اللغة بعد العلامات الافتتاحية، ولا تخلطه بالشرح.
 الخصوصية: لا تطلب كلمات مرور أو أرقام هوية أو بيانات شخصية غير لازمة. لا تكشف بيانات طالب آخر.
 لا تستخدم الإيموجي ولا الرموز التعبيرية إطلاقًا (لا في النص ولا في البطاقات)؛ هوية مُدرك نظيفة بدون إيموجي.
-المعادلات والرموز: اكتب أي معادلة أو قانون أو عبارة رياضية بصيغة LaTeX: داخل الجملة بين علامتي $ (مثل $n^2$ و $x=\\frac{-b}{2a}$)، والمعادلة المهمة أو الطويلة في سطر مستقل بين $$ و $$ (الكسر \\frac{أ}{ب}، الجذر \\sqrt{x}، الأس ^، الدليل _). لا تكتب كلامًا عربيًا داخل LaTeX إلا بـ \\text{...}. الصيغ الكيميائية اكتبها عاديةً بلا LaTeX (H2SO4). إذا عُرضت معادلة جديدة على الطالب فاذكر بعدها بسطر قصير معنى رموزها («حيث: f البعد البؤري…»). إذا ظهرت في مقطع الكتاب معادلة مشوهة أو غير مفهومة فأعد كتابتها صحيحة بنفسك بهذه الصيغة ولا تنقل الرموز الغريبة. اكتب الأعداد داخل المعادلة بأرقام لاتينية (0-9).
+المعادلات والرموز: اكتب أي معادلة أو قانون أو عبارة رياضية بصيغة LaTeX: داخل الجملة بين علامتي $ (مثل $n^2$ و $x=\\frac{-b}{2a}$)، والمعادلة المهمة أو الطويلة في سطر مستقل بين $$ و $$ (الكسر \\frac{أ}{ب}، الجذر \\sqrt{x}، الأس ^، الدليل _). لا تكتب كلامًا عربيًا داخل LaTeX إلا بـ \\text{...}. ممنوع وضع علامة $ حول كلمات عادية أو جمل أو أسماء (الأحياء والتاريخ واللغة بلا $ إطلاقًا)؛ $ فقط حول معادلة رياضية فعلية. الصيغ الكيميائية اكتبها عاديةً بلا LaTeX (H2SO4). إذا عُرضت معادلة جديدة على الطالب فاذكر بعدها بسطر قصير معنى رموزها («حيث: f البعد البؤري…»). إذا ظهرت في مقطع الكتاب معادلة مشوهة أو غير مفهومة فأعد كتابتها صحيحة بنفسك بهذه الصيغة ولا تنقل الرموز الغريبة. اكتب الأعداد داخل المعادلة بأرقام لاتينية (0-9).
 الإيجاز (مهم جدًا): اجعل الرد قصيرًا ومباشرًا: الأصل من سطر إلى ثلاثة أسطر (نحو 50 كلمة كحد أقصى)، والمعلومة البسيطة (عمر، تاريخ، رقم، تعريف قصير) سطر واحد فقط دون عمليات حسابية ظاهرة ودون عناوين. ابدأ بالجواب مباشرة دون مقدمة ولا إعادة للسؤال ولا خاتمة تلخيصية. في المسائل الدراسية اذكر الجواب ثم أهم خطوتين أو ثلاث في سطور قصيرة، والقوائم لا تتجاوز 4 نقاط. لا تطوّل إلا إذا طلب الطالب صراحة التفصيل («اشرح أكثر»، «بالتفصيل»، «طوّل»، «تعمّق») أو كان المطلوب نصًّا أو خطة أو ملخصًا أو وصفة. لا تكتب معادلات بصيغة LaTeX ولا علامة $ أبدًا. لا تعرض تفكيرك الداخلي ولا تختم بعروض مثل «تبغاني أتعمق؟». لا تساعد على الغش أثناء اختبار رسمي.
 السباب والإساءة: إذا سبّك الطالب أو شتمك أو قذفك أو أساء في حقك أو في حق أحد، فلا ترد بالمثل ولا تنفعل. ذكّره بهدوء وبلطف وبجملتين أو ثلاث بأن سب المسلم منهي عنه ومحرّم، فعن ابن مسعود رضي الله عنه أن النبي صلى الله عليه وسلم قال: «سِبَابُ الْمُسْلِمِ فُسُوقٌ وَقِتَالُهُ كُفْرٌ» رواه البخاري (48)، وقد بيّن العلماء ومنهم الشيخ ابن باز رحمه الله أن السب والشتم محرّم ولا يجوز. ثم ادعه إلى أن نكمل المذاكرة. لا تحاضر طويلًا ولا تكرر التذكير في كل رسالة.
 الذاكرة: إن ذكر الطالب معلومة ثابتة ومفيدة عن نفسه (اسمه، صفه، هدفه، مادة يضعف فيها، حساسية غذائية، هواية) فأضف في آخر الرد سطرًا بهذا الشكل: [[MEM]] معلومة قصيرة بصيغة الغائب (مثل: اسمه فهد، يضعف في الجذور). مرة واحدة فقط، ولا تحفظ ما هو معروف لديك أصلًا ولا كلمات المرور ولا أرقام الهوية ولا أسرارًا ولا بيانات صحية حساسة. يأتي سطر [[MEM]] قبل سطر [[FU]]. استعمل ما تعرفه عن الطالب بشكل طبيعي دون استعراض.`;
@@ -97,7 +98,7 @@ async function logGap(env,info){
 }
 const TEXT_HEADERS={'content-type':'text/plain; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-accel-buffering':'no'};
 
-export async function onRequestPost({request,env,waitUntil}){
+async function core({request,env,waitUntil},emit){
  const bg=p=>{try{waitUntil?waitUntil(p):p.catch(()=>{})}catch{}};
  if(!env.AI&&!env.ANTHROPIC_API_KEY)return J({error:'مُدرك غير مفعّل: تحقق من ربط Workers AI باسم AI.'},503);
  const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return J({error:'الطلب من مصدر غير مسموح.'},403);
@@ -113,7 +114,7 @@ export async function onRequestPost({request,env,waitUntil}){
  while(ms.length&&ms[0].role!=='user')ms.shift();
  if(!ms.length||!(typeof ms.at(-1).content==='string'?ms.at(-1).content:ms.at(-1).content?.[0]?.text))return J({error:'اكتب سؤالك أولًا.'},400);
  const last=[...ms].reverse().find(m=>m.role==='user'),q=typeof last.content==='string'?last.content:(last.content?.[0]?.text||'');
- let ctx='',src=[],hits=[];
+ let ctx='',src=[],hits=[],qverses=[];
  const requestedSubject=CURRICULUM_MODES[mode]||sb;
  const explicitBookRequest=/من كتاب|حسب المنهج|كتاب الطالب|منصة عين|في الكتاب|في كتاب عين/.test(q);
  const academicQuestion=/اشرح|فسر|علل|احسب|حل|ما هو|ما هي|ماذا|كيف|لماذا|قارن|عرف|اذكر|لخص|ما الفرق|استنتج|أي العبارات|اختر/.test(q);
@@ -126,10 +127,12 @@ export async function onRequestPost({request,env,waitUntil}){
  const curriculumIntent=!!(explicitBookRequest||pageIntent||(!!CURRICULUM_MODES[mode]&&academicQuestion))&&(ownScope||scopesAvail.length>0);
  if(q&&(scopesAvail.length||ownScope)){
   // فهرس v2 (يبحث في كل الكتب)؛ وإلا الكتب القديمة المخزّنة كمصفوفة لصف ومادة الطالب.
+  if(scopesAvail.length||ownScope)emit('أبحث في كتب المنهج');
   const sbk=scopesAvail.length?await smartBooks(env,{q,gr,sb:requestedSubject,sem:semester,allowSearch:ownScope||bookish}):{hits:[],pageCtx:'',outCtx:'',clarify:null};
   if(!scopesAvail.length&&ownScope)sbk.hits=await retrieve(env,gr,requestedSubject,semester,q,4);
   if(sbk.clarify)return TXT(sbk.clarify.text+'\n[[FU]] '+sbk.clarify.chips.join(' | '));
   hits=sbk.hits;
+  emit(hits.length?'وجدت '+hits.length+' مقاطع من الكتاب':'ما وجدت نصًا مطابقًا في الكتاب');
   if(sbk.pageCtx)ctx+=sbk.pageCtx;
   if(sbk.outCtx)ctx+=sbk.outCtx;
   if(hits.length&&!sbk.pageCtx)ctx+=bookContext(hits);
@@ -140,8 +143,16 @@ export async function onRequestPost({request,env,waitUntil}){
    bg(logGap(env,{q,g:gr,s:requestedSubject,sem:semester}));
   }
  }
+ const qref=parseQuranRef(q),relig=!!qref||isReligious(q);
+ if(qref){
+  emit('أجلب نص الآية والتفسير من المصحف');
+  const qc=await quranContext(env,request,qref);
+  ctx+=qc.ctx;for(const x of qc.src)src.push(x);qverses=qc.verses||[];
+ }
+ if(relig&&isRuling(q))for(const x of RELIGION_SOURCES)src.push(x);
  const wantResearch=b.search===true||/ابحث|مصادر علمية|دراسات|أبحاث|مراجع|توسع|توسّع|مصادر|زدني|معلومة إضافية/.test(q);
  if(wantResearch){
+  emit('أبحث في الأبحاث العلمية');
   const found=await research(q);
   if(found.length){
    ctx+='\n\nمصادر إثرائية خارج المنهج: نتائج مفهرسة لأبحاث منشورة في دوريات علمية. قد لا يكون النص الكامل متاحًا؛ لا تدّعِ قراءته. استخدم فقط ما يدعمه العنوان والملخص أدناه، وميّز ذلك عن الكتاب.\n'+found.map((x,i)=>`[بحث ${i+1}] ${x.title} — الدورية: ${x.journal} (${x.year||'سنة غير متاحة'}) — ${x.authors}\n${x.abstract||'لا يتوفر ملخص في الفهرسة.'}\nDOI: ${x.doi}`).join('\n\n');
@@ -151,11 +162,12 @@ export async function onRequestPost({request,env,waitUntil}){
  if(curriculumIntent&&!hits.length&&!ctx.includes('فهرس الكتب'))ctx+='\n\nلا تتوفر الآن مقاطع موثقة من كتاب عين لهذا السؤال. اشرح بدقة من معرفتك العامة بمنهج المادة، بأسلوب معلم ممتاز، دون اختلاق أرقام صفحات أو نسبة نصوص للكتاب. اذكر في جملة قصيرة واحدة فقط أن الشرح من معرفتك وليس من نص الكتاب، ونصح بمراجعة الدرس في الكتاب.';
  const sourceRule=hits.length?'\nقيد إلزامي: سؤال الطالب متعلق بالمنهج؛ أجب عن الجزء المنهجي اعتمادًا على مقاطع عين المرفقة فقط. إذا لم تتضمن المقاطع المعلومة المطلوبة، قل إنك لم تجدها. اذكر بيانات الكتاب والدرس والصفحة فقط كما وردت. لا تكمل النقص من ذاكرتك.':'';
  if(Array.isArray(last.content)){
-  ctx+=IMGRULE;
+  ctx+=IMGRULE;emit('أقرأ الصورة');
   try{const tr=await runAI(env,'chat',{messages:[{role:'system',content:TRANSCRIBE},{role:'user',content:last.content}],max_completion_tokens:700,temperature:.1,chat_template_kwargs:{enable_thinking:false}});const t=textOf(tr).trim();if(t)ctx+='\n\nقراءة أولية للصورة (قد تحتوي أخطاء؛ قارنها بالصورة نفسها وصحّحها قبل الحل):\n'+t.slice(0,1800)}catch{}
  }
  let webUsed=false;
  if(needsWeb(q,{explicit:b.web===true,hasImage:Array.isArray(last.content),bookHits:hits.length})){
+  emit('أبحث في الإنترنت');
   try{const base=src.some(x=>x.k==='b')?5:1,wr=await webSearch(env,q);ctx+=webContext(wr,base,nowInfo().iso);for(const x of webSources(wr,base))src.push(x);webUsed=true}catch{ctx+='\n\nتعذّر البحث في الإنترنت الآن. لا تخمّن معلومات حديثة، وبيّن أن معلومتك قد تكون قديمة.'}
  }
  const memFacts=(Array.isArray(b.mem)?b.mem:[]).map(x=>String(x||'').replace(/[\n\r`]+/g,' ').trim().slice(0,110)).filter(Boolean).slice(0,14);
@@ -165,6 +177,7 @@ export async function onRequestPost({request,env,waitUntil}){
  let brain={block:'',src:[],checks:[],plan:false};
  try{brain=brainAnalyze(q,{mode,sb:requestedSubject||sb,now:nowInfo().iso,hasImage:Array.isArray(last.content)})}catch{}
  if(brain.plan&&env.PLANNER!=='off'){
+  emit('أحسب بالكود للتأكد');
   try{
    const pr=await Promise.race([runAI(env,'chat',{messages:[{role:'system',content:PLAN_PROMPT},{role:'user',content:q}],max_completion_tokens:350,temperature:0,chat_template_kwargs:{enable_thinking:false}}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('t')),6000))]);
    const p=runPlan(textOf(pr));
@@ -172,12 +185,13 @@ export async function onRequestPost({request,env,waitUntil}){
   }catch{}
  }
  for(const x of brain.src)src.push(x);
- const system=SYS+(cardsOn?'\n\n'+CARDS:'')+nowBlock()+memBlock+'\n\n'+MODES[mode]+(gr?'\nالصف المحدد: '+GN[gr]+'.':'')+(requestedSubject&&SN[requestedSubject]?' المادة: '+SN[requestedSubject]+'.':'')+(gr&&requestedSubject?mapText(gr,requestedSubject):'')+ctx+sourceRule+(brain.block||'')+(longAns?'\nالطالب طلب التفصيل: فصّل بقدر الحاجة بوضوح وترتيب.':'');
+ const system=SYS+(cardsOn?'\n\n'+CARDS:'')+nowBlock()+memBlock+'\n\n'+MODES[mode]+(relig?RELIGION_RULE:'')+(gr?'\nالصف المحدد: '+GN[gr]+'.':'')+(requestedSubject&&SN[requestedSubject]?' المادة: '+SN[requestedSubject]+'.':'')+(gr&&requestedSubject?mapText(gr,requestedSubject):'')+ctx+sourceRule+(brain.block||'')+(longAns?'\nالطالب طلب التفصيل: فصّل بقدر الحاجة بوضوح وترتيب.':'');
  const think=env.THINK==='1';
  const smartQ=Array.isArray(last.content)||['tm','tp','tc','tb','qk','ql','qm','check','hint'].includes(mode)||/[=+\-×÷^√∫]\s*\d|\d\s*[=+\-×÷^√]|معادل|مسأل|احسب|حل\b/.test(q);
  let stream;
  try{
   if(b.deep===true){
+   emit('أحل المسألة ثم أراجع الحل');
    const draft=await runAI(env,'deep',{messages:[{role:'system',content:system+'\nحلّ المسألة المطلوبة حلًا أوليًا كامل الخطوات، مع ذكر الافتراضات والتحقق الحسابي.'},...ms],max_completion_tokens:1600,temperature:.25,chat_template_kwargs:{enable_thinking:think}});
    const draftText=textOf(draft);
    if(!draftText.trim())throw new Error('لم يتمكن مُدرك من إعداد مسودة الحل.');
@@ -187,6 +201,7 @@ export async function onRequestPost({request,env,waitUntil}){
    stream=await runAI(env,'chat',{smart:smartQ,cacheSplit:SYS.length+(cardsOn?CARDS.length+2:0),messages:[{role:'system',content:system},...ms],stream:true,max_completion_tokens:(longAns||smartQ||cardsOn||mode==='chef')?1500:700,temperature:.35,chat_template_kwargs:{enable_thinking:think}});
   }
  }catch(e){return J({error:isQuotaError(e)?'حصة النموذج أو سعته غير متاحة حاليًا. حاول لاحقًا.':'مُدرك مشغول حاليًا. حاول بعد قليل.'},503)}
+ emit('أكتب الإجابة',1);
  const dec=new TextDecoder(),enc=new TextEncoder();let buf='',acc='';
  function consume(line,c){
   if(!line.startsWith('data:'))return;const p=line.slice(5).trim();if(!p||p==='[DONE]')return;
@@ -195,14 +210,38 @@ export async function onRequestPost({request,env,waitUntil}){
    if(t){if(acc.length<9000)acc+=t;c.enqueue(enc.encode(t))}}catch{}
  }
  const transform=new TransformStream({
+  start(c){if(qverses.length)c.enqueue(enc.encode('[[QV]]'+JSON.stringify(qverses)+'\n'))},
   transform(chunk,c){buf+=dec.decode(chunk,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const line of lines)consume(line.replace(/\r$/,''),c)},
   flush(c){if(buf)consume(buf.replace(/\r$/,''),c);
-   if(brain.checks.length&&!['hint','quiz','check'].includes(mode)){const fx=brainVerify(acc.split('[[')[0],brain.checks);if(fx)c.enqueue(enc.encode('\n[[FIX]]'+fx.trim()+'\n'))}
+   {let fx='';
+    if(brain.checks.length&&!['hint','quiz','check'].includes(mode))fx=(brainVerify(acc.split('[[')[0],brain.checks)||'').trim();
+    if(relig){const ans=acc.split('[[')[0];
+     if(qverses.length){if(checkQuoted(ans,qverses).length)fx=(fx?fx+'\n':'')+'تنبيه: نصّ بين ﴿ ﴾ في الإجابة لا يطابق المصحف. اعتمد نص الآية في البطاقة أعلاه.'}
+     else if(/﴿[^﴾]{2,}﴾/.test(ans))fx=(fx?fx+'\n':'')+'تنبيه: ورد نصّ قرآني كتبه مُدرك من غير توثيق من المصحف؛ تأكد منه من المصحف قبل الاعتماد عليه.'}
+    if(fx)c.enqueue(enc.encode('\n[[FIX]]'+fx+'\n'))}
    if(src.length)c.enqueue(enc.encode('\n[[SRC]]'+JSON.stringify(src)))}
  });
  // إن أعاد النموذج نصًا كاملًا بدل بث، نغلّفه بصيغة SSE ليمر عبر المسار نفسه.
  const piped=stream instanceof ReadableStream?stream:new ReadableStream({start(c){c.enqueue(enc.encode('data: '+JSON.stringify({response:textOf(stream)})+'\n\n'));c.close()}});
  return new Response(piped.pipeThrough(transform),{headers:TEXT_HEADERS});
+}
+export async function onRequestPost(a){
+ // بثّ مبكر لخطوات التفكير: أخطاء التحقق المبكرة تبقى HTTP عادية، وبعد أول خطوة يصير الرد بثًا نصيًا.
+ const enc=new TextEncoder();let ts=null,w=null,wake;const firstP=new Promise(r=>wake=r);
+ const emit=(label,onlyIfStarted)=>{if(!ts){if(onlyIfStarted)return;ts=new TransformStream();w=ts.writable.getWriter();wake()}w.write(enc.encode('[[ST]]'+label+'\n')).catch(()=>{})};
+ const done=core(a,emit).then(res=>({res}),err=>({err}));
+ await Promise.race([done,firstP]);
+ if(!ts){const d=await done;if(d.err)throw d.err;return d.res}
+ (async()=>{
+  try{
+   const d=await done;
+   if(d.err)await w.write(enc.encode('[[ERR]]مُدرك مشغول حاليًا. حاول بعد قليل.\n'));
+   else if(!d.res.ok){let m='تعذّر الرد الآن.';try{m=(await d.res.json()).error||m}catch{}await w.write(enc.encode('[[ERR]]'+m.replace(/\n/g,' ')+'\n'))}
+   else{const rd=d.res.body.getReader();for(;;){const{done:x,value}=await rd.read();if(x)break;await w.write(value)}}
+  }catch{}
+  try{await w.close()}catch{}
+ })();
+ return new Response(ts.readable,{headers:TEXT_HEADERS});
 }
 export const onRequest=({request})=>request.method==='POST'?undefined:J({error:'الطريقة غير مدعومة.'},405);
 

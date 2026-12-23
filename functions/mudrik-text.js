@@ -330,6 +330,23 @@ function arithFlags(lines){
  }
  return bad;
 }
+// ===== معجم الكتاب الذاتي: كشف كلمات قرئت خطأ (مجاني، بلا قاموس خارجي) =====
+// نبني تكرار كل كلمة في الكتاب كله. كلمة ظهرت مرة واحدة وبينها وبين كلمة شائعة في الكتاب حرف واحد مختلف
+// من حروف التباس OCR (نقطة زائدة/ناقصة: ب ت ث ن ي، ج ح خ، ...) تُعدّ «مشكوكًا فيها». لا نصحّح تلقائيًا: نعلّم الصفحة لقراءتها بالذكاء أو مراجعتها.
+const LX_GROUPS=['بتثني','جحخ','دذ','رز','سش','صض','طظ','عغ','فق','ةه','وؤ'];
+const LX_ALT=new Map();for(const g of LX_GROUPS)for(const c of g)LX_ALT.set(c,g.replace(c,''));
+const lxNorm=w=>w.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[آأإٱ]/g,'ا').replace(/ى/g,'ي');
+const lxStem=w=>w.replace(/^[وفبكل]?ال(?=.{3,})/,'').replace(/^[وفبكل](?=.{4,})/,'');
+function lexWords(lines){const out=[];for(const l of lines)for(const m of String(l).matchAll(/[\u0621-\u064A\u0670-\u06D3\u064B-\u065F]{4,}/g)){const raw=m[0],n=lxStem(lxNorm(raw));if(n.length>=4)out.push({raw,n})}return out}
+function lexScan(pages,{minWords=2500,common=6,ratio=6}={}){
+ const per=pages.map(p=>lexWords(p.lines||[])),freq=new Map();let total=0;
+ for(const ws of per)for(const w of ws){freq.set(w.n,(freq.get(w.n)||0)+1);total++}
+ const empty=()=>({words:[]});if(total<minWords)return pages.map(empty);
+ const near=n=>{let best=null,bf=0;for(let i=0;i<n.length&&i<14;i++){const alts=LX_ALT.get(n[i]);if(!alts)continue;for(const a of alts){const v=n.slice(0,i)+a+n.slice(i+1),f=freq.get(v)||0;if(f>bf){bf=f;best=v}}}return bf>=common?{to:best,f:bf}:null};
+ const memo=new Map();
+ return per.map(ws=>{const seen=new Set(),words=[];for(const w of ws){if((freq.get(w.n)||0)>1||seen.has(w.n))continue;seen.add(w.n);let r=memo.get(w.n);if(r===undefined){r=near(w.n);memo.set(w.n,r)}if(r&&r.f>=ratio)words.push({w:w.raw,to:r.to,f:r.f})}return{words}});
+}
 /*END TEXT-LIB*/
 
-export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect};
+
+export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect,lexScan};

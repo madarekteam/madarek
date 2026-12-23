@@ -422,6 +422,22 @@ function arithFlags(lines){
  }
  return bad;
 }
+// ===== معجم الكتاب الذاتي: كشف كلمات قرئت خطأ (مجاني، بلا قاموس خارجي) =====
+// نبني تكرار كل كلمة في الكتاب كله. كلمة ظهرت مرة واحدة وبينها وبين كلمة شائعة في الكتاب حرف واحد مختلف
+// من حروف التباس OCR (نقطة زائدة/ناقصة: ب ت ث ن ي، ج ح خ، ...) تُعدّ «مشكوكًا فيها». لا نصحّح تلقائيًا: نعلّم الصفحة لقراءتها بالذكاء أو مراجعتها.
+const LX_GROUPS=['بتثني','جحخ','دذ','رز','سش','صض','طظ','عغ','فق','ةه','وؤ'];
+const LX_ALT=new Map();for(const g of LX_GROUPS)for(const c of g)LX_ALT.set(c,g.replace(c,''));
+const lxNorm=w=>w.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[آأإٱ]/g,'ا').replace(/ى/g,'ي');
+const lxStem=w=>w.replace(/^[وفبكل]?ال(?=.{3,})/,'').replace(/^[وفبكل](?=.{4,})/,'');
+function lexWords(lines){const out=[];for(const l of lines)for(const m of String(l).matchAll(/[\u0621-\u064A\u0670-\u06D3\u064B-\u065F]{4,}/g)){const raw=m[0],n=lxStem(lxNorm(raw));if(n.length>=4)out.push({raw,n})}return out}
+function lexScan(pages,{minWords=2500,common=6,ratio=6}={}){
+ const per=pages.map(p=>lexWords(p.lines||[])),freq=new Map();let total=0;
+ for(const ws of per)for(const w of ws){freq.set(w.n,(freq.get(w.n)||0)+1);total++}
+ const empty=()=>({words:[]});if(total<minWords)return pages.map(empty);
+ const near=n=>{let best=null,bf=0;for(let i=0;i<n.length&&i<14;i++){const alts=LX_ALT.get(n[i]);if(!alts)continue;for(const a of alts){const v=n.slice(0,i)+a+n.slice(i+1),f=freq.get(v)||0;if(f>bf){bf=f;best=v}}}return bf>=common?{to:best,f:bf}:null};
+ const memo=new Map();
+ return per.map(ws=>{const seen=new Set(),words=[];for(const w of ws){if((freq.get(w.n)||0)>1||seen.has(w.n))continue;seen.add(w.n);let r=memo.get(w.n);if(r===undefined){r=near(w.n);memo.set(w.n,r)}if(r&&r.f>=ratio)words.push({w:w.raw,to:r.to,f:r.f})}return{words}});
+}
 /*END TEXT-LIB*/
 const $=s=>document.getElementById(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -640,28 +656,31 @@ const aiSay=t=>{$('aim').textContent=t};
 $('aiu').onclick=async()=>{try{if(!$('k').value)throw new Error('اكتب مفتاح الإدارة أولًا');const j=await call({action:'ai_usage'});aiSay(j.enabled?`استُخدم اليوم ${Math.round(j.used)} من ${j.limit} صفحة؛ المتبقي ${j.left}.${j.neurons?` استهلاك قراءة الكتب تقديريًا ${j.neurons} وحدة من ميزانية ${j.budget} (من 10,000 وحدة مجانية يوميًا تتقاسمها مع أجوبة الطلاب).`:''}`:'الذكاء الاصطناعي غير مربوط.')}catch(e){aiSay('تعذّر: '+(e&&e.message||e))}};
 // صفحة فيها معادلات كثيرة (رموز العمليات مع أرقام): نقرؤها بالذكاء لأن OCR والنص الخام يخربان الكسور والأسس.
 const mathScore=lines=>lines.filter(l=>(/[=<>≤≥±×÷√∑∫^]|\d\s*[/+\-—–]\s*\d|\b[A-Za-z]\s*[=,;]\s*[-—–\d]|\(\s*[-—–]?\d[\d.,\s—–-]*\)/.test(l))&&/\d/.test(l)).length;
+// معجم الكتاب الذاتي: يعلّم على كل صفحة كلماتها المشكوك فيها (p.lex) بلا أي تكلفة.
+function annotateLex(pages){try{const r=lexScan(pages);pages.forEach((p,i)=>{p.lex=r[i].words})}catch{}}
 async function aiFixPages(file,pages,max,say2,full){
  const ck=ckey(file,'ai');let cache=(await IDB.get(ck))||{ai:{}};cache.ai=cache.ai||{};cache.blank=cache.blank||{};cache.aim=cache.aim||{};
  // نتائج الذكاء المحفوظة من أيام سابقة تُطبَّق أولًا فلا تُقرأ الصفحة مرتين ولا تستهلك الحصة.
  let reused=0,blankOld=0;pages.forEach((p,i)=>{const c=cache.ai[p.idx];if(c&&c.length&&!(full&&cache.aim[p.idx]==='r')){pages[i]={idx:p.idx,lines:c.slice(),aiDone:true};reused++}else if(cache.blank[p.idx]){pages[i]={...p,aiDone:true};blankOld++}});
  const hasPlan=p=>p.plan&&p.lm&&p.lm.length;
+ annotateLex(pages);
  const cand=pages.map((p,i)=>{if(p.aiDone)return null;const why=badPage(p.lines),fs=formulaSuspect(p.lines),ms=mathScore(p.lines),lowc=p.conf&&p.conf<70,pl=hasPlan(p)?p.plan:null,regs=pl&&!pl.full&&pl.regions.length;
-  let kind=why&&why!=='empty'?'bad':fs>=2?'formula':ms>=3?'math':lowc&&p.lines.length>2?'lowconf':why==='empty'?'empty':full?'rest':null;
+  let kind=why&&why!=='empty'?'bad':fs>=2?'formula':ms>=3?'math':(p.lex&&p.lex.length>=3)?'lex':lowc&&p.lines.length>2?'lowconf':why==='empty'?'empty':full?'rest':null;
   // صفحة مقروءة بالـOCR وخطة المناطق لا ترى فيها شيئًا مشكوكًا فيه: تُترك (إلا إن كانت تالفة أو في وضع النسخ الكامل).
-  if(pl&&!full&&kind!=='bad'&&!pl.full&&!pl.regions.length)kind=null;
+  if(pl&&!full&&kind!=='bad'&&kind!=='lex'&&!pl.full&&!pl.regions.length)kind=null;
   if(!kind&&regs)kind='reg';
-  return kind?{i,why:kind,sc:fs*3+ms}:null}).filter(Boolean);
- const rank={bad:0,formula:1,math:2,reg:3,lowconf:4,rest:5,empty:6};
+  return kind?{i,why:kind,sc:fs*3+ms+(p.lex?p.lex.length:0)}:null}).filter(Boolean);
+ const rank={bad:0,formula:1,math:2,lex:2.5,reg:3,lowconf:4,rest:5,empty:6};
  cand.sort((a,b)=>rank[a.why]-rank[b.why]||(a.i<3)-(b.i<3)||b.sc-a.sc||a.i-b.i);
  const pick=cand.slice(0,max).sort((a,b)=>a.i-b.i),res={bad:cand.length,tried:0,fixed:0,blank:0,quota:false,err:'',reused,blankOld,regPages:0,total:pages.length,math:cand.filter(x=>x.why==='math'||x.why==='formula').length};
  if(!pick.length)return res;
  const lib=await loadPdfJs(),task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}),doc=await task.promise;
  let next=0,stop=false;
  const one=async()=>{for(;;){
-  if(stopFlag||stop)return;const k=next++;if(k>=pick.length)return;const {i}=pick[k],idx=pages[i].idx;
+  if(stopFlag||stop)return;const k=next++;if(k>=pick.length)return;const {i}=pick[k],idx=pages[i].idx,whole=pick[k].why==='lex';
   say2(`الذكاء يقرأ صفحة ${idx}… (${res.tried+1} من ${pick.length})`);
   const P=pages[i],pl=hasPlan(P)?P.plan:null;
-  if(!full&&pl&&!pl.full&&pl.regions.length){ // قراءة بالمناطق: نقصّ الأجزاء المشكوك فيها فقط بدقة أعلى
+  if(!full&&!whole&&pl&&!pl.full&&pl.regions.length){ // قراءة بالمناطق: نقصّ الأجزاء المشكوك فيها فقط بدقة أعلى
    try{
     const pg=await doc.getPage(idx),sc2=Math.max(P.sc||2,2.8),f=sc2/(P.sc||2),big=await renderPage(pg,sc2);pg.cleanup();
     const imgs=[],kinds=[];let q=.82;
@@ -718,6 +737,7 @@ function pageFlags(p){
  if(arithFlags(p.lines).length)f.push(['b','حساب لا يتطابق']);
  if(formulaSuspect(p.lines)>=2)f.push(['w','معادلة مشكوك فيها']);
  if(p.conf&&p.conf<70&&p.lines.length>2)f.push(['w','ثقة OCR ضعيفة']);
+ if(p.lex&&p.lex.length>=2)f.push(['w','كلمات مشكوك فيها: '+p.lex.slice(0,3).map(x=>x.w).join('، ')]);
  if(!p.aiDone&&(ms>=3||(p.plan&&!p.plan.full&&p.plan.regions&&p.plan.regions.length)))f.push(['w','لم يقرأها الذكاء وفيها معادلات']);
  return f}
 let RV=null;const revStore=[];
@@ -781,6 +801,7 @@ $('read').onclick=async()=>{
    if(aiReady&&(aiMode==='outline'||aiMode==='fix')&&!rr.testOnly){
     try{st.textContent='الذكاء يستخرج الفهرس…';aiOutline=await aiOutlineFor(pages)}catch(e){aiTags.push(`<span class="tag w">تعذّر فهرس الذكاء: ${esc(String(e&&e.message||e).slice(0,80))}</span>`)}
    }
+   annotateLex(pages);
    const revPages=pages.slice(),flg=revPages.filter(p=>pageFlags(p).length).length;
    if(!rr.testOnly)aiTags.push(`<span class="tag ${flg?'w':''}">صفحات مشكوك فيها للمراجعة: ${flg}</span><button type="button" class="g revbtn" data-r="${i}" style="padding:4px 12px;margin:0 6px">مراجعة الصفحات</button>`);
    const clean=cleanPages(pages);let pg=clean.pages;const manual=$('off').value.trim();
