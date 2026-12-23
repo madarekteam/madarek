@@ -58,16 +58,18 @@ const ARW=t=>{const a=(t.match(/[ء-ي]/g)||[]).length,all=t.replace(/[\s:：\-�
 const ORD_FIX={'الثاين':'الثاني','الثالث':'الثالث','الخامس':'الخامس'};
 // عنوان مشوّه من OCR: كلمات مقطّعة (حرف/حرفان) أو حروف متكررة بلا معنى.
 const JUNK_T=t=>{const w=String(t||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return false;if(!/^[ء-ي]/.test(String(t).trim())||/[؛.؟?!]/.test(t)||w.some(x=>/^(هذا|هذه|ستبرهن|سوف|ستتعلم|يمكنك|الذي|التي)$/.test(x))||/(في|هذا|هذه) الدرس/.test(t))return true;const short=w.filter(x=>x.replace(/[^ء-ي]/g,'').length<=2).length;return short/w.length>=.4||/(ا{2,}|ـ|\b[ء-ي]\b.*\b[ء-ي]\b)/.test(t)};
+const SECT_T=/^(دليل|مراجعه|مراجعة|مختبر|مخطط|تقويم|اختبار|تمارين|مسائل|أسئلة|اسئلة|خريطة|خلاصة)(?![ء-ي])/;
 function detectHeading(line){
  const s=line.trim();if(s.length>110||s.length<4)return null;
  // دروس بصيغة «1-1 عنوان» أو «عنوان 1-1» (كتب التمارين): رقم الفصل-رقم الدرس.
  {const a=s.match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})\s+([ء-ي][ء-ي\s،]{3,60})$/)||s.match(/^([ء-ي][ء-ي\s،]{3,60}?)\s+(\d{1,2})\s*[-–]\s*(\d{1,2})$/);
   if(a){const n1=a.length===4&&/^\d/.test(a[1])?[a[1],a[2],a[3]]:[a[3],a[2],a[1]],t=n1[2].trim();
-   if(+n1[0]<=15&&+n1[1]<=15&&t.split(/\s+/).length>=2&&!/[.:؟?]$/.test(t)&&!JUNK_T(t))return{type:'lesson',label:('الدرس '+n1[0]+'-'+n1[1]+': '+t).slice(0,80)}}}
+   if(+n1[0]<=15&&+n1[1]<=15&&t.split(/\s+/).length>=2&&!/[.:؟?]$/.test(t)&&!JUNK_T(t)&&!SECT_T.test(t))return{type:'lesson',label:('الدرس '+n1[0]+'-'+n1[1]+': '+t).slice(0,80)}}}
  let m=s.match(LESSON_RE);if(m){
   // أرقام الدروس المركّبة (1-2) قد يعكسها استخراج PDF العربي، فنحذفها من التسمية إن وُجد عنوان للدرس.
   const num=D2L(m[1]).replace(/\s+/g,''),compound=/[-–ـ.]/.test(num);let title=(m[2]||'').trim();
   // عنوان فيه أرقام أو حروف لاتينية أو رموز (قراءة OCR تالفة) لا يُعتمد.
+  if(SECT_T.test(title))return null; // «مراجعة المفردات»، «مختبر تحليل البيانات»…: أقسام وليست دروسًا
   if(compound){const pr=num.split(/[-–ـ.]/).map(Number);if(pr[0]>9||pr[1]>12)return null}else if(/^\d+$/.test(num)&&+num>12)return null;
   if(title&&(/[0-9٠-٩A-Za-z()=]/.test(title)||ARW(title)<.85||JUNK_T(title)||title.split(/\s+/).length>6)){title='';if(compound)return null}
   return{type:'lesson',label:(title&&compound?'الدرس: '+title:'الدرس '+num+(title?': '+title:'')).slice(0,80)};
@@ -75,7 +77,7 @@ function detectHeading(line){
  m=s.match(UNIT_RE);if(m&&!(/^[\d٠-٩]+$/.test(m[1])||/^(ال)?(اول|أول|ثان|ثاين|ثالث|رابع|خامس|سادس|سابع|ثامن|تاسع|عاشر|حادي)/.test(m[1])))m=null;
  if(m){const first=s.split(/\s+/)[0];let t=(m[2]||'').trim(),n=ORD_FIX[m[1]]||m[1];
   // العنوان يجب أن يكون كلمات عربية؛ وإلا فالسطر ليس عنوان فصل (جملة أو رموز).
-  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>6||JUNK_T(t)||/^(دليل الدراسة|مراجعة|تمارين|اختبار)/.test(t)))t='';
+  if(t&&(ARW(t)<.85||/[0-9()]/.test(t)||t.split(/\s+/).length>6||JUNK_T(t)||/^(دليل|مراجعة|تمارين|اختبار|مختبر)/.test(t)))t='';
   if(!t&&/[^ء-ي0-9٠-٩\s]/.test(String(m[2]||'').trim()[0]||''))return null;
   if(!t&&m[2]&&m[2].trim()&&ARW(m[2].trim())<.5)return null;
   return{type:'unit',label:((first==='الوحدة'?'الوحدة ':'الفصل ')+D2L(n)+(t?': '+t:'')).slice(0,80)}}
@@ -134,7 +136,7 @@ const ORDS=['الاول','الثاني','الثالث','الرابع','الخا�
 function chapNo(u){const w=String(u||'').replace(/^(الفصل|الوحدة)\s+/,'').split(':')[0].trim();if(/^\d+$/.test(w))return +w;const i=ORDS.indexOf(AR(w).replace(/^ال/,'ال'));return i>=0?i+1:0}
 function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',lesson='',aiOutline=null}={}){
  const ai=aiOutline&&aiOutline.length?[...aiOutline].sort((a,b)=>a.p-b.p):null;let aiI=0;
- let curU=unit,curL=lesson;const seenL=new Set(),lastNo=new Map();const out=[];let buf=[],bufP=null,bufU=curU,bufL=curL;const outline=[];
+ let curU=unit,curL=lesson;const seenL=new Set(),lastNo=new Map(),pend=new Map();const nk=x=>AR(String(x)).replace(/[^ء-ي]/g,''),keyOf=l=>l.replace(/^الدرس[^:]*:\s*/,'').trim();const out=[];let buf=[],bufP=null,bufU=curU,bufL=curL;const outline=[];
  const flush=()=>{if(!buf.length)return;for(const t of splitText(buf.join('\n')))out.push({b:book,e:edition,sem,u:bufU,l:bufL,p:String(bufP),t});buf=[];bufP=null};
  for(const pg of pages){
   if(pg.n<1)continue; // غلاف ومقدمات قبل الصفحة الأولى المرقّمة
@@ -142,10 +144,17 @@ function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',le
   if(ai){let moved=false;while(aiI<ai.length&&ai[aiI].p<=pg.n){const h=ai[aiI++];if(!moved){flush();moved=true}if(h.type==='unit'){curU=h.label;curL=lesson}else curL=h.label;outline.push({type:h.type,label:h.label,p:h.p})}if(moved){bufU=curU;bufL=curL}}
   // صفحة فهرس المحتويات تحمل عناوين كثيرة: لا نبني منها فصولًا ودروسًا.
   const hs=(autoHeadings&&!ai)?pg.lines.map(detectHeading):[],toc=new Set(hs.filter(x=>x&&x.type==='unit').map(x=>x.label.split(':')[0])).size>=2||new Set(hs.filter(x=>x&&x.type==='lesson').map(x=>x.label.split(':')[0])).size>=4;
-  for(const line of pg.lines){
-   let h=(autoHeadings&&!ai&&!toc)?detectHeading(line):null;
+  // صفحة افتتاحية للفصل تسرد دروسه متتابعة (الدرس 1-1 … الدرس 1-2): ليست بداية الدروس. نؤجّل كل درس إلى أول صفحة يظهر فيها عنوانه فعلًا.
+  const listSet=new Set(),lessIdx=hs.map((x,i)=>x&&x.type==='lesson'?i:-1).filter(i=>i>=0);
+  if(!toc&&lessIdx.length>=2){const runs=[];let run=[lessIdx[0]];for(let k=1;k<lessIdx.length;k++){if(lessIdx[k]-lessIdx[k-1]<=2)run.push(lessIdx[k]);else{runs.push(run);run=[lessIdx[k]]}}runs.push(run);
+   for(const r of runs)if(r.length>=2&&new Set(r.map(i=>nk(keyOf(hs[i].label)))).size>=2&&r.every(i=>!seenL.has(keyOf(hs[i].label))))r.forEach(i=>listSet.add(i))}
+  for(let li=0;li<pg.lines.length;li++){const line=pg.lines[li];
+   let h=(autoHeadings&&!ai&&!toc&&!listSet.has(li))?detectHeading(line):null;
+   if(listSet.has(li)){const hh=hs[li];pend.set(nk(keyOf(hh.label)),{label:hh.label,p:label})}
+   else if(!h&&pend.size&&autoHeadings&&!ai&&line.trim().length<=70){const k=nk(line);if(k.length>=6&&pend.has(k))h={type:'lesson',label:pend.get(k).label}}
+   if(h&&h.type==='lesson')pend.delete(nk(keyOf(h.label)));
    // «a-b» قد يظهر معكوسًا في الاستخراج: رقم الفصل هو الذي يطابق الفصل الحالي.
-   if(h&&h.type==='lesson'){const mm=h.label.match(/^الدرس (\d+)-(\d+): (.*)$/),cn=chapNo(curU);if(mm&&cn&&+mm[1]!==cn&&+mm[2]===cn)h={type:'lesson',label:('الدرس '+mm[2]+'-'+mm[1]+': '+mm[3]).slice(0,80)}}
+   if(h&&h.type==='lesson'){const mm=h.label.match(/^الدرس (\d+)-(\d+): (.*)$/),cn=chapNo(curU);if(mm&&cn&&+mm[1]!==cn&&+mm[2]===cn)h={type:'lesson',label:('الدرس '+mm[2]+'-'+mm[1]+': '+mm[3]).slice(0,80)};else if(mm&&cn&&+mm[1]!==cn)h={type:'lesson',label:('الدرس: '+mm[3]).slice(0,80)}}
    if(h&&h.type==='unit'&&curU&&curU.split(':')[0]===h.label.split(':')[0]){ // ترويسة الفصل تتكرر في كل صفحة: لا تبدأ فصلًا جديدًا
     if(h.label.includes(':')&&!curU.includes(':')){curU=h.label;bufU=curU;const o=[...outline].reverse().find(x=>x.type==='unit');if(o)o.label=h.label}
     continue}
@@ -164,6 +173,8 @@ function chunkBook(pages,{book='',edition='',sem='',autoHeadings=true,unit='',le
   }
   flush(); // كل مقطع ينتمي لصفحة واحدة حتى تكون الإحالة إلى الصفحة دقيقة
  }
+ for(const v of pend.values())outline.push({type:'lesson',label:v.label,p:v.p}); // دروس لم يظهر عنوانها لاحقًا: تبقى عند صفحة القائمة
+ if(pend.size)outline.sort((a,b)=>a.p-b.p);
  return{chunks:out,outline};
 }
 // كشف النص المعكوس الحروف (يحدث في بعض ملفات PDF العربية).
