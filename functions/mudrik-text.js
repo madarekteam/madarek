@@ -364,11 +364,37 @@ function cleanOcrText(t){
  const out=[];let rep=0;for(const l of ls){if(out.length&&l.trim().length>=3&&l.trim()===out[out.length-1].trim()){rep++;if(rep>=2)continue}else rep=0;out.push(l)}
  return out.join('\n').trim();
 }
+// تكرار داخل السطر الواحد أو عبر الأسطر: نسبة الكلمات المغطاة بمقاطع من 6 كلمات تتكرر 3 مرات أو أكثر.
+// نعدّ كل الرموز (أرقام ومعادلات أيضًا): تمارين الرياضيات المتشابهة تختلف أرقامها فلا تُحسب تكرارًا.
+function loopCover(t){
+ const w=AR(String(t||'')).split(/\s+/).filter(Boolean),K=6;if(w.length<K+10)return 0;
+ const key=i=>w.slice(i,i+K).join(' '),cnt=new Map();
+ for(let i=0;i+K<=w.length;i++){const k=key(i);cnt.set(k,(cnt.get(k)||0)+1)}
+ const cov=new Uint8Array(w.length);
+ for(let i=0;i+K<=w.length;i++)if(cnt.get(key(i))>=3)for(let j=i;j<i+K;j++)cov[j]=1;
+ return cov.reduce((a,b)=>a+b,0)/w.length;
+}
+// يقصّ التكرار من نص الذكاء: يبقي أول ظهور فقط (يقطع السطر عند أول مقطع من 6 كلمات سبق ورود مثله، ويحذف السطر إن كان أكثره مكررًا).
+function collapseLoops(t){
+ const K=6,seen=new Set(),out=[];
+ for(const line of String(t||'').split('\n')){
+  const ws=line.split(/\s+/).filter(Boolean),nw=ws.map(AR);
+  if(nw.length<K){out.push(line);continue}
+  const local=new Set();let cut=-1,hit=0,tot=0;
+  for(let i=0;i+K<=nw.length;i++){tot++;const k=nw.slice(i,i+K).join(' ');if(seen.has(k)||local.has(k)){hit++;if(cut<0)cut=i}local.add(k)}
+  if(cut<0){local.forEach(k=>seen.add(k));out.push(line);continue}
+  if(cut===0&&hit/tot>=.6)continue; // سطر مكرر كله
+  const keep=ws.slice(0,cut);if(keep.length)out.push(keep.join(' '));
+  for(let i=0;i+K<=keep.length;i++)seen.add(nw.slice(i,i+K).join(' '));
+ }
+ return out.join('\n').trim();
+}
 function aiTextCheck(oldLines,newText,finish){
  const nt=String(newText||'');if(finish==='length')return{ok:false,why:'cut'};
  const ls=nt.split('\n').map(x=>AR(x).replace(/\s+/g,' ').trim()).filter(x=>x.length>=14),cnt=new Map();
  for(const l of ls)cnt.set(l,(cnt.get(l)||0)+1);
  if([...cnt.values()].some(v=>v>=4))return{ok:false,why:'loop'};
+ if(loopCover(nt)>=.25)return{ok:false,why:'loop'};
  const old=(oldLines||[]).join(' '),oldAr=(old.match(/[ء-ي]/g)||[]).length;
  if(oldAr<150||badPage(oldLines||[]))return{ok:true,why:''}; // لا مرجع موثوق للمقارنة
  const stems=x=>AR(x).split(/[^ء-ي]+/).filter(w=>w.length>=4).map(w=>w.replace(/^(?:ال|وال|بال|لل|فال)/,'')),os=new Set(stems(old)),ns=stems(nt);
@@ -380,4 +406,4 @@ function aiTextCheck(oldLines,newText,finish){
 /*END TEXT-LIB*/
 
 
-export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect,lexScan,cleanOcrText,aiTextCheck};
+export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect,lexScan,cleanOcrText,aiTextCheck,collapseLoops,loopCover};

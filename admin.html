@@ -53,7 +53,7 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <div class="c" style="background:#f4f7ff;border:1px solid #c9d6ff;margin:12px 0"><h2 style="font-size:1rem;margin:0 0 6px">قارئ الكتب بالذكاء الاصطناعي</h2>
 <p class="s" style="margin:0 0 8px">يفحص جودة القراءة، ويرتّب الوحدات والدروس من فهرس الكتاب، ويعيد قراءة الصفحات الرديئة أو الممسوحة من صورتها. يعمل بعد مفتاح الإدارة، ويستهلك من حصة الذكاء المجانية اليومية.</p>
 <div class="r3"><label>وضع الذكاء<select id="aiw"><option value="review">فحص الجودة فقط (سريع)</option><option value="outline">فحص + فهرس الوحدات والدروس</option><option value="fix">فحص + فهرس + إعادة قراءة الأجزاء المشكوك فيها بالذكاء (موصى به)</option><option value="full">نسخ كامل: الذكاء يقرأ كل صفحة (يكمل عبر الأيام)</option><option value="off">بدون ذكاء اصطناعي</option></select></label>
-<label>أقصى صفحات تُقرأ بالذكاء في هذا التشغيل<input id="aimax" inputmode="numeric" value="20" maxlength="4"></label>
+<label>أقصى صفحات تُقرأ بالذكاء في هذا التشغيل (في «نسخ كامل» تُهمل: يقرأ كل الصفحات حتى تنتهي حصة اليوم)<input id="aimax" inputmode="numeric" value="20" maxlength="4"></label>
 <label>حصة اليوم<button id="aiu" class="g" type="button" style="width:100%">عرض المتبقي</button></label></div>
 <label style="font-weight:400;display:block;margin:8px 0 0"><input type="checkbox" id="autoc">أكمل تلقائيًا كل يوم بعد تجدّد الحصة (اترك هذه الصفحة مفتوحة؛ يناسب وضع «نسخ كامل»)</label>
 <div id="aim" class="s" role="status"></div></div>
@@ -458,11 +458,37 @@ function cleanOcrText(t){
  const out=[];let rep=0;for(const l of ls){if(out.length&&l.trim().length>=3&&l.trim()===out[out.length-1].trim()){rep++;if(rep>=2)continue}else rep=0;out.push(l)}
  return out.join('\n').trim();
 }
+// تكرار داخل السطر الواحد أو عبر الأسطر: نسبة الكلمات المغطاة بمقاطع من 6 كلمات تتكرر 3 مرات أو أكثر.
+// نعدّ كل الرموز (أرقام ومعادلات أيضًا): تمارين الرياضيات المتشابهة تختلف أرقامها فلا تُحسب تكرارًا.
+function loopCover(t){
+ const w=AR(String(t||'')).split(/\s+/).filter(Boolean),K=6;if(w.length<K+10)return 0;
+ const key=i=>w.slice(i,i+K).join(' '),cnt=new Map();
+ for(let i=0;i+K<=w.length;i++){const k=key(i);cnt.set(k,(cnt.get(k)||0)+1)}
+ const cov=new Uint8Array(w.length);
+ for(let i=0;i+K<=w.length;i++)if(cnt.get(key(i))>=3)for(let j=i;j<i+K;j++)cov[j]=1;
+ return cov.reduce((a,b)=>a+b,0)/w.length;
+}
+// يقصّ التكرار من نص الذكاء: يبقي أول ظهور فقط (يقطع السطر عند أول مقطع من 6 كلمات سبق ورود مثله، ويحذف السطر إن كان أكثره مكررًا).
+function collapseLoops(t){
+ const K=6,seen=new Set(),out=[];
+ for(const line of String(t||'').split('\n')){
+  const ws=line.split(/\s+/).filter(Boolean),nw=ws.map(AR);
+  if(nw.length<K){out.push(line);continue}
+  const local=new Set();let cut=-1,hit=0,tot=0;
+  for(let i=0;i+K<=nw.length;i++){tot++;const k=nw.slice(i,i+K).join(' ');if(seen.has(k)||local.has(k)){hit++;if(cut<0)cut=i}local.add(k)}
+  if(cut<0){local.forEach(k=>seen.add(k));out.push(line);continue}
+  if(cut===0&&hit/tot>=.6)continue; // سطر مكرر كله
+  const keep=ws.slice(0,cut);if(keep.length)out.push(keep.join(' '));
+  for(let i=0;i+K<=keep.length;i++)seen.add(nw.slice(i,i+K).join(' '));
+ }
+ return out.join('\n').trim();
+}
 function aiTextCheck(oldLines,newText,finish){
  const nt=String(newText||'');if(finish==='length')return{ok:false,why:'cut'};
  const ls=nt.split('\n').map(x=>AR(x).replace(/\s+/g,' ').trim()).filter(x=>x.length>=14),cnt=new Map();
  for(const l of ls)cnt.set(l,(cnt.get(l)||0)+1);
  if([...cnt.values()].some(v=>v>=4))return{ok:false,why:'loop'};
+ if(loopCover(nt)>=.25)return{ok:false,why:'loop'};
  const old=(oldLines||[]).join(' '),oldAr=(old.match(/[ء-ي]/g)||[]).length;
  if(oldAr<150||badPage(oldLines||[]))return{ok:true,why:''}; // لا مرجع موثوق للمقارنة
  const stems=x=>AR(x).split(/[^ء-ي]+/).filter(w=>w.length>=4).map(w=>w.replace(/^(?:ال|وال|بال|لل|فال)/,'')),os=new Set(stems(old)),ns=stems(nt);
@@ -738,7 +764,7 @@ async function aiFixPages(file,pages,max,say2,full){
     if(!chk.ok){res.retried=(res.retried||0)+1;say2(`صفحة ${idx}: قراءة الذكاء تحتاج إعادة (${chk.why==='cut'?'انقطعت':chk.why==='loop'?'تكرار':chk.why==='short'?'ناقصة':'لا تشبه النص'})…`);
      try{
       let t2='';
-      if(chk.why==='cut'||chk.why==='short'){ // نصف الصفحة العلوي ثم السفلي (مع تداخل بسيط) فلا ينقطع النص
+      if(chk.why==='cut'||chk.why==='short'||chk.why==='loop'){ // نصف الصفحة العلوي ثم السفلي (مع تداخل بسيط) فلا ينقطع النص
        const pg2=await doc.getPage(idx),bg=await renderPage(pg2,Math.min(2.6,sc*1.25));pg2.cleanup();
        const half=(y0,y1)=>{const cv=document.createElement('canvas'),h=Math.round(bg.height*(y1-y0));cv.width=bg.width;cv.height=h;cv.getContext('2d').drawImage(bg,0,Math.round(bg.height*y0),bg.width,h,0,0,bg.width,h);const u=cv.toDataURL('image/jpeg',.72);cv.width=cv.height=0;return u};
        const hj=await call({action:'ai_ocr_regions',images:[half(0,.56),half(.44,1)],kinds:['gap','gap'],n:idx,frac:1});bg.width=bg.height=0;
@@ -748,9 +774,11 @@ async function aiFixPages(file,pages,max,say2,full){
        const pg2=await doc.getPage(idx),c2=await renderPage(pg2,Math.min(2.8,sc*1.3));pg2.cleanup();let im2=c2.toDataURL('image/jpeg',.7);if(im2.length>1.2e6)im2=c2.toDataURL('image/jpeg',.5);c2.width=c2.height=0;
        const j2=await call({action:'ai_ocr',image:im2,n:idx,retry:chk.why});t2=cleanOcrText(j2.text||'');j.finish=j2.finish;
       }
-      const c2=aiTextCheck(P.lines,t2,chk.why==='cut'?'':j.finish);
-      if(c2.ok&&t2.trim()){txt=t2;chk=c2}else warn=chk.why;
-     }catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;stop=true}warn=chk.why}
+      const c2=aiTextCheck(P.lines,t2,(chk.why==='cut'||chk.why==='loop')?'':j.finish);
+      if(c2.ok&&t2.trim()){txt=t2;chk=c2}else{warn=chk.why;if(chk.why==='loop'||c2.why==='loop'){warn='loop';const cl=collapseLoops(txt);if(cl)txt=cl}};
+     }catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;stop=true}warn=chk.why;if(warn==='loop'){const cl=collapseLoops(txt);if(cl)txt=cl}}
+     // قراءة ذكاء لا تشبه النص الآلي الموثوق ← نبقي النص الآلي ونعلّم الصفحة (لا نستبدل نصًا سليمًا بنص مخترع)
+     if(warn==='diverge'&&P.lines.length&&!badPage(P.lines))txt=P.lines.join('\n');
     }
     const ls=txt.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
     pages[i]={idx,lines:ls,aiDone:true,aiw:warn};cache.ai[idx]=ls;cache.aim[idx]='f';cache.aiw[idx]=warn;res.fixed++;if(warn)res.warn=(res.warn||0)+1;IDB.put(ck,cache)}}
@@ -876,9 +904,9 @@ $('read').onclick=async()=>{
    const aiReady=aiMode!=='off'&&!!$('k').value;
    if(aiMode!=='off'&&!aiReady)aiTags.push('<span class="tag w">اكتب مفتاح الإدارة أعلاه لتفعيل قارئ الذكاء الاصطناعي</span>');
    if(aiReady&&(aiMode==='fix'||aiMode==='full')&&!rr.testOnly){
-    try{const mx=Math.max(1,Math.min(1000,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)},aiMode==='full');
+    try{const mx=aiMode==='full'?Math.max(1,pages.length):Math.max(1,Math.min(1000,parseInt($('aimax').value,10)||20)),f=await aiFixPages(r.file,pages,mx,m=>{st.textContent=m;say(m)},aiMode==='full');
      const dn=f.reused+f.blankOld+f.fixed+f.blank,pc=Math.round(dn/Math.max(1,f.total)*100);
-     if(aiMode==='full'){aiTags.push(`<span class="tag ${pc>=100?'':'w'}">نسخ الذكاء للكتاب: ${dn} من ${f.total} صفحة (${pc}%)${pc<100?` — المتبقي نحو ${Math.ceil((f.total-dn)/mx)} يوم بهذا الحد`:' — اكتمل'}</span>`);if(pc<100&&f.quota)resumeFlag=true}
+     if(aiMode==='full'){aiTags.push(`<span class="tag ${pc>=100?'':'w'}">نسخ الذكاء للكتاب: ${dn} من ${f.total} صفحة (${pc}%)${pc<100?` — المتبقي نحو ${Math.ceil((f.total-dn)/Math.max(1,f.tried||mx))} يوم بحصة اليوم`:' — اكتمل'}</span>`);if(pc<100&&f.quota)resumeFlag=true}
      if(f.regPages)aiTags.push(`<span class="tag">قراءة بالمناطق: ${f.regPages} صفحة (الذكاء قرأ الأجزاء المشكوك فيها فقط بدقة أعلى)</span>`);
      if(f.reused)aiTags.push(`<span class="tag">صفحات محفوظة من قراءة الذكاء السابقة: ${f.reused} (لم تُحسب من الحصة)</span>`);
      if(f.bad)aiTags.push(`<span class="tag ${f.fixed?'':'w'}">صفحات تحتاج الذكاء: ${f.bad} (منها معادلات: ${f.math}) · قرأها الذكاء: ${f.fixed}${f.blank?` · فارغة/أغلفة: ${f.blank}`:''}${f.bad>f.tried&&!f.quota?` · تبقّى ${f.bad-f.tried}: أعد القراءة (يكمل من حيث وقف)`:''}</span>`);
