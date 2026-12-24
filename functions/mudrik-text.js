@@ -357,7 +357,27 @@ function lexScan(pages,{minWords=2500,common=6,ratio=6}={}){
  const memo=new Map();
  return per.map(ws=>{const seen=new Set(),words=[];for(const w of ws){if((freq.get(w.n)||0)>1||seen.has(w.n))continue;seen.add(w.n);let r=memo.get(w.n);if(r===undefined){r=near(w.n);memo.set(w.n,r)}if(r&&r.f>=ratio)words.push({w:w.raw,to:r.to,f:r.f})}return{words}});
 }
+// ===== فحص قراءة الذكاء للصفحة (مجاني): قطع في آخر الصفحة، تكرار مرضي، كلام تمهيدي، أو نص لا يشبه النص الآلي =====
+function cleanOcrText(t){
+ let ls=String(t||'').replace(/^```[a-z]*\n?|```$/gi,'').split('\n').map(x=>x.replace(/\s+$/,''));
+ while(ls.length&&/^\s*(بالطبع|إليك|اليك|فيما يلي|هذا هو|هذا نص|نص الصفحة|النص المستخرج|Here is|Sure)/i.test(ls[0])&&ls[0].length<120)ls.shift();
+ const out=[];let rep=0;for(const l of ls){if(out.length&&l.trim().length>=3&&l.trim()===out[out.length-1].trim()){rep++;if(rep>=2)continue}else rep=0;out.push(l)}
+ return out.join('\n').trim();
+}
+function aiTextCheck(oldLines,newText,finish){
+ const nt=String(newText||'');if(finish==='length')return{ok:false,why:'cut'};
+ const ls=nt.split('\n').map(x=>AR(x).replace(/\s+/g,' ').trim()).filter(x=>x.length>=14),cnt=new Map();
+ for(const l of ls)cnt.set(l,(cnt.get(l)||0)+1);
+ if([...cnt.values()].some(v=>v>=4))return{ok:false,why:'loop'};
+ const old=(oldLines||[]).join(' '),oldAr=(old.match(/[ء-ي]/g)||[]).length;
+ if(oldAr<150||badPage(oldLines||[]))return{ok:true,why:''}; // لا مرجع موثوق للمقارنة
+ const stems=x=>AR(x).split(/[^ء-ي]+/).filter(w=>w.length>=4).map(w=>w.replace(/^(?:ال|وال|بال|لل|فال)/,'')),os=new Set(stems(old)),ns=stems(nt);
+ if(ns.length>=25){const hit=ns.filter(w=>os.has(w)).length;if(hit/ns.length<.2)return{ok:false,why:'diverge'}}
+ const nAr=(nt.match(/[ء-ي]/g)||[]).length;
+ if(oldAr>=500&&nAr<oldAr*.45&&(old.match(/[=<>≤≥±×÷√∑∫^]/g)||[]).length<8)return{ok:false,why:'short'};
+ return{ok:true,why:''};
+}
 /*END TEXT-LIB*/
 
 
-export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect,lexScan};
+export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect,lexScan,cleanOcrText,aiTextCheck};

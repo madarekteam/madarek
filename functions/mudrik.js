@@ -1,6 +1,7 @@
 // مُدرك v2.5 — Cloudflare Pages Function: مسار /mudrik
 // محادثة تعليمية: استرجاع من كتب عين الموثقة + بحث علمي اختياري + بث آمن + أوضاع تعليمية.
 import { mapText } from './mudrik-map.js';
+import { matchFatwa, fatwaContext } from './mudrik-fatwa.js';
 import { parseQuranRef, quranContext, checkQuoted, isReligious, isRuling, RELIGION_RULE, RELIGION_SOURCES } from './mudrik-quran.js';
 import { nowBlock, nowInfo, needsWeb, webSearch, webContext, webSources } from './mudrik-live.js';
 import { analyze as brainAnalyze, runPlan, planBlock, PLAN_PROMPT, verify as brainVerify } from './mudrik-brain.js';
@@ -143,13 +144,14 @@ async function core({request,env,waitUntil},emit){
    bg(logGap(env,{q,g:gr,s:requestedSubject,sem:semester}));
   }
  }
- const qref=parseQuranRef(q),relig=!!qref||isReligious(q);
+ const ft=matchFatwa(q),qref=parseQuranRef(q)||(ft&&ft.quran)||null,relig=!!qref||!!ft||isReligious(q);
  if(qref){
   emit('أجلب نص الآية والتفسير من المصحف');
   const qc=await quranContext(env,request,qref);
   ctx+=qc.ctx;for(const x of qc.src)src.push(x);qverses=qc.verses||[];
  }
- if(relig&&isRuling(q))for(const x of RELIGION_SOURCES)src.push(x);
+ if(ft){emit('أراجع موقف موقع ابن باز والإسلام سؤال وجواب');ctx+=fatwaContext(ft);for(const x of ft.refs)src.push(x)}
+ else if(relig&&isRuling(q))for(const x of RELIGION_SOURCES)src.push(x);
  const wantResearch=b.search===true||/ابحث|مصادر علمية|دراسات|أبحاث|مراجع|توسع|توسّع|مصادر|زدني|معلومة إضافية/.test(q);
  if(wantResearch){
   emit('أبحث في الأبحاث العلمية');

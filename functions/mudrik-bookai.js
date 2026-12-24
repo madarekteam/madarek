@@ -78,15 +78,15 @@ export async function bookAi(env, b) {
     const lim = limitOf(env), rec0 = await usedRec(env), u = rec0.n;
     if (rec0.nu >= budgetOf(env)) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (ميزانية ${budgetOf(env)} وحدة محجوزة لقراءة الكتب؛ الباقي لأجوبة الطلاب). تتجدد غدًا.`, left: 0 }, 429);
     if (u >= lim) return J({ error: `انتهت حصة قراءة الصفحات بالذكاء لهذا اليوم (${lim} صفحة). تتجدد غدًا، أو ارفع AI_READ_DAILY.`, left: 0 }, 429);
-    let text = '', lastR = null;
+    let text = '', lastR = null, finish = '';
     try {
-      const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: OCR_SYS }, { role: 'user', content: [{ type: 'text', text: 'انقل نص هذه الصفحة' + (b.n ? ` (صفحة ${Number(b.n) || ''})` : '') + '.' }, { type: 'image_url', image_url: { url: img } }] }], max_completion_tokens: 3000, temperature: 0, ...NO_THINK });
-      lastR = r; text = textOf(r).trim();
+      const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: OCR_SYS }, { role: 'user', content: [{ type: 'text', text: 'انقل نص هذه الصفحة' + (b.n ? ` (صفحة ${Number(b.n) || ''})` : '') + '.' + (b.retry ? ' انتبه: اقرأ الصفحة كاملة حتى آخر سطر فيها، ولا تكرر أي سطر، ولا تنقل إلا ما هو مكتوب في الصورة.' : '') }, { type: 'image_url', image_url: { url: img } }] }], max_completion_tokens: 5000, temperature: 0, ...NO_THINK });
+      lastR = r; text = textOf(r).trim(); finish = (r && r.choices && r.choices[0] && r.choices[0].finish_reason) || '';
     } catch (e) { return J({ error: 'تعذّرت قراءة الصفحة بالذكاء: ' + s(e && e.message, 120) }, 502); }
     await bump(env, 1, neu(lastR));
     text = text.replace(/^```[a-z]*\n?|```$/gi, '').trim();
     const blank = /^\[صفحة بلا نص\]$/.test(text) || text.length < 3;
-    return J({ text: blank ? '' : text.slice(0, 12000), blank, left: Math.max(0, lim - u - 1) });
+    return J({ text: blank ? '' : text.slice(0, 12000), blank, finish, left: Math.max(0, lim - u - 1) });
   }
 
   if (a === 'ai_review') {

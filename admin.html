@@ -22,8 +22,9 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 @media(max-width:600px){.r,.r3{grid-template-columns:1fr}}
 
 #rev{margin-top:14px;border:1px solid var(--bd,#d9dee5);border-radius:14px;padding:12px;background:var(--card,#fff)}
+#oed{border:1px solid var(--bd,#ccc);border-radius:12px;padding:12px;margin:12px 0}#oed .orow{display:grid;grid-template-columns:90px 90px 1fr 38px;grid-template-areas:'t p . x' 'l l l l' 's s s s';gap:6px;align-items:center;margin:10px 0 0;padding-top:8px;border-top:1px solid #e4e8ee}#oed .orow [data-k=type]{grid-area:t}#oed .orow [data-k=p]{grid-area:p}#oed .orow [data-k=label]{grid-area:l}#oed .orow [data-x]{grid-area:x}#oed .orow .osn{grid-area:s}#oed code{unicode-bidi:plaintext;direction:rtl;background:#f1f4f8;padding:1px 5px;border-radius:5px;white-space:normal}#oed .orow input,#oed .orow select{width:100%;box-sizing:border-box;padding:6px}#oed .osn{font-size:.78rem;color:#777;margin:0 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#oed .obar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #rev .rbar{align-items:center;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-#rev .chip{width:auto;min-height:0;margin:0;line-height:1.4;box-shadow:none;border:1px solid #c9d1da;background:transparent;border-radius:999px;padding:3px 10px;font:inherit;font-size:.82rem;cursor:pointer;color:inherit}
+#rev .chip,#oed .chip{width:auto;min-height:0;margin:0;line-height:1.4;box-shadow:none;border:1px solid #c9d1da;background:transparent;border-radius:999px;padding:3px 10px;font:inherit;font-size:.82rem;cursor:pointer;color:inherit}
 #rev .chip.on{background:#0b5cad;color:#fff;border-color:#0b5cad}#rev .chip.w{border-color:#c77d00}#rev .chip.b{border-color:#c62828}#rev .chip.ok{border-color:#2e7d32}
 #rev .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:820px){#rev .grid{grid-template-columns:1fr}}
 #rev .img{max-height:72vh;overflow:auto;border:1px solid #d9dee5;border-radius:10px;background:#fff}#rev canvas{display:block;width:100%;cursor:zoom-in}#rev .img.z canvas{width:200%;cursor:zoom-out}
@@ -60,6 +61,7 @@ a{color:var(--blue)}ul.bk{padding-inline-start:1.2em;margin:8px 0}ul.bk li{margi
 <div class="bar" id="bar" hidden><i></i></div>
 <div id="prev"></div>
 <section id="rev" hidden aria-label="مراجعة الصفحات"></section>
+<section id="oed" hidden aria-label="تعديل الفهرس"></section>
 
 <h2 style="margin-top:22px"><span class="step">3</span>ارفع إلى مُدرك</h2>
 <label style="font-weight:400"><input type="checkbox" id="verified">أؤكد أنني راجعت أن هذه الملفات هي كتب الطالب الصحيحة من منصة عين، وأن لمدرستنا حق استخدامها</label>
@@ -449,6 +451,26 @@ function lexScan(pages,{minWords=2500,common=6,ratio=6}={}){
  const memo=new Map();
  return per.map(ws=>{const seen=new Set(),words=[];for(const w of ws){if((freq.get(w.n)||0)>1||seen.has(w.n))continue;seen.add(w.n);let r=memo.get(w.n);if(r===undefined){r=near(w.n);memo.set(w.n,r)}if(r&&r.f>=ratio)words.push({w:w.raw,to:r.to,f:r.f})}return{words}});
 }
+// ===== فحص قراءة الذكاء للصفحة (مجاني): قطع في آخر الصفحة، تكرار مرضي، كلام تمهيدي، أو نص لا يشبه النص الآلي =====
+function cleanOcrText(t){
+ let ls=String(t||'').replace(/^```[a-z]*\n?|```$/gi,'').split('\n').map(x=>x.replace(/\s+$/,''));
+ while(ls.length&&/^\s*(بالطبع|إليك|اليك|فيما يلي|هذا هو|هذا نص|نص الصفحة|النص المستخرج|Here is|Sure)/i.test(ls[0])&&ls[0].length<120)ls.shift();
+ const out=[];let rep=0;for(const l of ls){if(out.length&&l.trim().length>=3&&l.trim()===out[out.length-1].trim()){rep++;if(rep>=2)continue}else rep=0;out.push(l)}
+ return out.join('\n').trim();
+}
+function aiTextCheck(oldLines,newText,finish){
+ const nt=String(newText||'');if(finish==='length')return{ok:false,why:'cut'};
+ const ls=nt.split('\n').map(x=>AR(x).replace(/\s+/g,' ').trim()).filter(x=>x.length>=14),cnt=new Map();
+ for(const l of ls)cnt.set(l,(cnt.get(l)||0)+1);
+ if([...cnt.values()].some(v=>v>=4))return{ok:false,why:'loop'};
+ const old=(oldLines||[]).join(' '),oldAr=(old.match(/[ء-ي]/g)||[]).length;
+ if(oldAr<150||badPage(oldLines||[]))return{ok:true,why:''}; // لا مرجع موثوق للمقارنة
+ const stems=x=>AR(x).split(/[^ء-ي]+/).filter(w=>w.length>=4).map(w=>w.replace(/^(?:ال|وال|بال|لل|فال)/,'')),os=new Set(stems(old)),ns=stems(nt);
+ if(ns.length>=25){const hit=ns.filter(w=>os.has(w)).length;if(hit/ns.length<.2)return{ok:false,why:'diverge'}}
+ const nAr=(nt.match(/[ء-ي]/g)||[]).length;
+ if(oldAr>=500&&nAr<oldAr*.45&&(old.match(/[=<>≤≥±×÷√∑∫^]/g)||[]).length<8)return{ok:false,why:'short'};
+ return{ok:true,why:''};
+}
 /*END TEXT-LIB*/
 const $=s=>document.getElementById(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -670,9 +692,9 @@ const mathScore=lines=>lines.filter(l=>(/[=<>≤≥±×÷√∑∫^]|\d\s*[/+\-�
 // معجم الكتاب الذاتي: يعلّم على كل صفحة كلماتها المشكوك فيها (p.lex) بلا أي تكلفة.
 function annotateLex(pages){try{const r=lexScan(pages);pages.forEach((p,i)=>{p.lex=r[i].words})}catch{}}
 async function aiFixPages(file,pages,max,say2,full){
- const ck=ckey(file,'ai');let cache=(await IDB.get(ck))||{ai:{}};cache.ai=cache.ai||{};cache.blank=cache.blank||{};cache.aim=cache.aim||{};
+ const ck=ckey(file,'ai');let cache=(await IDB.get(ck))||{ai:{}};cache.ai=cache.ai||{};cache.blank=cache.blank||{};cache.aim=cache.aim||{};cache.aiw=cache.aiw||{};
  // نتائج الذكاء المحفوظة من أيام سابقة تُطبَّق أولًا فلا تُقرأ الصفحة مرتين ولا تستهلك الحصة.
- let reused=0,blankOld=0;pages.forEach((p,i)=>{const c=cache.ai[p.idx];if(c&&c.length&&!(full&&cache.aim[p.idx]==='r')){pages[i]={idx:p.idx,lines:c.slice(),aiDone:true};reused++}else if(cache.blank[p.idx]){pages[i]={...p,aiDone:true};blankOld++}});
+ let reused=0,blankOld=0;pages.forEach((p,i)=>{const c=cache.ai[p.idx];if(c&&c.length&&!(full&&cache.aim[p.idx]==='r')){pages[i]={idx:p.idx,lines:c.slice(),aiDone:true,aiw:(cache.aiw&&cache.aiw[p.idx])||''};reused++}else if(cache.blank[p.idx]){pages[i]={...p,aiDone:true};blankOld++}});
  const hasPlan=p=>p.plan&&p.lm&&p.lm.length;
  annotateLex(pages);
  const cand=pages.map((p,i)=>{if(p.aiDone)return null;const why=badPage(p.lines),fs=formulaSuspect(p.lines),ms=mathScore(p.lines),lowc=p.conf&&p.conf<70,pl=hasPlan(p)?p.plan:null,regs=pl&&!pl.full&&pl.regions.length;
@@ -708,9 +730,30 @@ async function aiFixPages(file,pages,max,say2,full){
   }
   const pg=await doc.getPage(idx),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,1600/Math.max(v0.width,v0.height)),c=await renderPage(pg,sc);
   let img=c.toDataURL('image/jpeg',.72);if(img.length>1.2e6)img=c.toDataURL('image/jpeg',.55);c.width=c.height=0;pg.cleanup();res.tried++;
-  try{const j=await call({action:'ai_ocr',image:img,n:idx});
+  try{let j=await call({action:'ai_ocr',image:img,n:idx});
    if(j.blank){res.blank++;cache.blank[idx]=1;IDB.put(ck,cache);if(pages[i].lines.join('').length<40)pages[i].lines=[]}
-   else if(j.text){const ls=j.text.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);pages[i]={idx,lines:ls,aiDone:true};cache.ai[idx]=ls;cache.aim[idx]='f';res.fixed++;IDB.put(ck,cache)}}
+   else if(j.text){
+    // فحص مجاني لقراءة الذكاء: قطع/تكرار/لا تشبه النص الآلي ← محاولة ثانية بطريقة مختلفة، ثم تعليم الصفحة للمراجعة.
+    let txt=cleanOcrText(j.text),chk=aiTextCheck(P.lines,txt,j.finish),warn='';
+    if(!chk.ok){res.retried=(res.retried||0)+1;say2(`صفحة ${idx}: قراءة الذكاء تحتاج إعادة (${chk.why==='cut'?'انقطعت':chk.why==='loop'?'تكرار':chk.why==='short'?'ناقصة':'لا تشبه النص'})…`);
+     try{
+      let t2='';
+      if(chk.why==='cut'||chk.why==='short'){ // نصف الصفحة العلوي ثم السفلي (مع تداخل بسيط) فلا ينقطع النص
+       const pg2=await doc.getPage(idx),bg=await renderPage(pg2,Math.min(2.6,sc*1.25));pg2.cleanup();
+       const half=(y0,y1)=>{const cv=document.createElement('canvas'),h=Math.round(bg.height*(y1-y0));cv.width=bg.width;cv.height=h;cv.getContext('2d').drawImage(bg,0,Math.round(bg.height*y0),bg.width,h,0,0,bg.width,h);const u=cv.toDataURL('image/jpeg',.72);cv.width=cv.height=0;return u};
+       const hj=await call({action:'ai_ocr_regions',images:[half(0,.56),half(.44,1)],kinds:['gap','gap'],n:idx,frac:1});bg.width=bg.height=0;
+       const a=cleanOcrText((hj.texts||[])[0]||'').split('\n'),b=cleanOcrText((hj.texts||[])[1]||'').split('\n'),tail=new Set(a.slice(-8).map(x=>AR(x).replace(/\s+/g,'')));
+       t2=a.concat(b.filter(x=>!(x.trim().length>=6&&tail.has(AR(x).replace(/\s+/g,''))))).join('\n');
+      }else{
+       const pg2=await doc.getPage(idx),c2=await renderPage(pg2,Math.min(2.8,sc*1.3));pg2.cleanup();let im2=c2.toDataURL('image/jpeg',.7);if(im2.length>1.2e6)im2=c2.toDataURL('image/jpeg',.5);c2.width=c2.height=0;
+       const j2=await call({action:'ai_ocr',image:im2,n:idx,retry:chk.why});t2=cleanOcrText(j2.text||'');j.finish=j2.finish;
+      }
+      const c2=aiTextCheck(P.lines,t2,chk.why==='cut'?'':j.finish);
+      if(c2.ok&&t2.trim()){txt=t2;chk=c2}else warn=chk.why;
+     }catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;stop=true}warn=chk.why}
+    }
+    const ls=txt.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+    pages[i]={idx,lines:ls,aiDone:true,aiw:warn};cache.ai[idx]=ls;cache.aim[idx]='f';cache.aiw[idx]=warn;res.fixed++;if(warn)res.warn=(res.warn||0)+1;IDB.put(ck,cache)}}
   catch(e){const m=String(e&&e.message||e);if(/انتهت حصة/.test(m)){res.quota=true;stop=true;return}res.err=m;if(res.err&&res.tried>=3&&!res.fixed){stop=true;return}}
  }};
  try{await Promise.all([one(),one(),one()])}finally{try{await task.destroy()}catch{}}
@@ -748,9 +791,43 @@ function pageFlags(p){
  if(arithFlags(p.lines).length)f.push(['b','حساب لا يتطابق']);
  if(formulaSuspect(p.lines)>=2)f.push(['w','معادلة مشكوك فيها']);
  if(p.conf&&p.conf<70&&p.lines.length>2)f.push(['w','ثقة OCR ضعيفة']);
+ if(p.aiw)f.push(['w','قراءة الذكاء مشكوك فيها ('+({cut:'انقطعت في آخر الصفحة',loop:'فيها تكرار',short:'أقصر من النص الآلي',diverge:'لا تشبه النص الآلي'}[p.aiw]||p.aiw)+'): راجعها']);
  if(p.lex&&p.lex.length>=2)f.push(['w','كلمات مشكوك فيها: '+p.lex.slice(0,3).map(x=>x.w).join('، ')]);
  if(!p.aiDone&&(ms>=3||(p.plan&&!p.plan.full&&p.plan.regions&&p.plan.regions.length)))f.push(['w','لم يقرأها الذكاء وفيها معادلات']);
  return f}
+// ——— محرر الفهرس: تعدّل الفصول والدروس وأرقام صفحاتها بنفسك، ويُحفظ لهذا الملف ويتقدّم على الفهرس الآلي ———
+async function loadOutl(file){const c=await IDB.get(ckey(file,'outl'));return(c&&Array.isArray(c.o)&&c.o.length)?c.o:null}
+async function saveOutl(file,o){await IDB.put(ckey(file,'outl'),{o:(o&&o.length)?o:null})}
+const outTxtOf=ol=>ol.slice(0,200).map(o=>`${o.type==='unit'?'■':'  •'} ${o.label} (ص ${o.p})`).join('\n');
+function rebuildEntry(entry,ol){
+ const r=entry.r,res=chunkBook(entry.pages,{book:r.title,edition:r.edition,sem:r.semester==='1'?'الأول':'الثاني',autoHeadings:$('auto').value==='1',aiOutline:ol&&ol.length?ol:null});
+ entry.chunks=res.chunks;entry.outline=res.outline;
+ if(entry.elOut)entry.elOut.textContent=outTxtOf(res.outline)||'لا فهرس';
+ if(entry.elCnt)entry.elCnt.textContent=`${res.chunks.length} مقطعًا · ${res.outline.filter(o=>o.type==='unit').length} فصل/وحدة · ${res.outline.filter(o=>o.type==='lesson').length} درس`;
+ $('up').disabled=!built||!built.some(o=>o.chunks.length);
+}
+function rebuildEntryCount(entry){if(entry.elCnt)entry.elCnt.textContent=`(${entry.outline.filter(o=>o.type==='unit').length} فصل/وحدة · ${entry.outline.filter(o=>o.type==='lesson').length} درس)`}
+function openOutline(entry){
+ const box=$('oed');box.hidden=false;
+ let rows=entry.outline.map(o=>({type:o.type,label:o.label,p:o.p}));
+ const snip=p=>{const pg=entry.pages.find(x=>x.n===p);return pg?pg.lines.slice(0,2).join(' · ').slice(0,110):'(لا توجد صفحة بهذا الرقم)'};
+ const draw=()=>{
+  box.innerHTML=`<b>فهرس «${esc(entry.r.title)}»</b> — عدّل أي عنوان أو رقم صفحة. اكتب الفصل هكذا <code>الفصل 3: تطابق المثلثات</code> والدرس <code>الدرس 3-1: تطابق مثلثين</code>. السطر الرمادي تحته أول كلام في تلك الصفحة لتتأكد.
+  <div id="orows">${rows.map((o,i)=>`<div class="orow" data-i="${i}"><select data-k="type"><option value="unit" ${o.type==='unit'?'selected':''}>فصل</option><option value="lesson" ${o.type==='lesson'?'selected':''}>درس</option></select><input data-k="label" dir="auto" value="${esc(o.label)}"><input data-k="p" inputmode="numeric" value="${esc(o.p)}"><button type="button" class="chip" data-x="${i}" title="حذف">✕</button><div class="osn">${esc(snip(+o.p))}</div></div>`).join('')||'<div class="hint">لا عناوين بعد: أضف فصلًا أو درسًا.</div>'}</div>
+  <div class="obar"><button type="button" class="chip" id="oAddU">+ فصل</button><button type="button" class="chip" id="oAddL">+ درس</button><button type="button" class="g" id="oSave">حفظ وإعادة بناء المقاطع</button><button type="button" class="chip" id="oAuto">رجوع للفهرس الآلي</button><button type="button" class="chip" id="oClose">إغلاق</button></div><div class="hint" id="oMsg"></div>`;
+  box.querySelectorAll('.orow').forEach(el=>{const i=+el.dataset.i;el.querySelectorAll('[data-k]').forEach(inp=>inp.onchange=()=>{rows[i][inp.dataset.k]=inp.dataset.k==='p'?(parseInt(inp.value,10)||0):inp.value;if(inp.dataset.k==='p')el.querySelector('.osn').textContent=snip(rows[i].p)})});
+  box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.x,1);draw()});
+  const add=t=>{const last=rows.length?rows[rows.length-1].p:1;rows.push({type:t,label:t==='unit'?'الفصل : ':'الدرس : ',p:last});draw();const ins=box.querySelectorAll('.orow');ins[ins.length-1]?.scrollIntoView({block:'center'})};
+  $('oAddU').onclick=()=>add('unit');$('oAddL').onclick=()=>add('lesson');$('oClose').onclick=()=>{box.hidden=true;box.innerHTML=''};
+  $('oSave').onclick=async()=>{
+   box.querySelectorAll('.orow').forEach(el=>{const i=+el.dataset.i;el.querySelectorAll('[data-k]').forEach(inp=>{rows[i][inp.dataset.k]=inp.dataset.k==='p'?(parseInt(inp.value,10)||0):inp.value})});
+   const ok=rows.map(o=>({type:o.type==='lesson'?'lesson':'unit',label:String(o.label).replace(/\s+/g,' ').trim().slice(0,80),p:+o.p})).filter(o=>o.label&&o.p>=1).sort((a,b)=>a.p-b.p);
+   if(!ok.length){$('oMsg').textContent='أضف عنوانًا واحدًا على الأقل.';return}
+   await saveOutl(entry.r.file,ok);rebuildEntry(entry,ok);rows=entry.outline.map(o=>({type:o.type,label:o.label,p:o.p}));draw();$('oMsg').textContent=`تم الحفظ وأعيد بناء المقاطع حسب فهرسك (${ok.length} عنوانًا). سيُستخدم هذا الفهرس أيضًا كلما أعدت قراءة هذا الملف.`};
+  $('oAuto').onclick=async()=>{await saveOutl(entry.r.file,null);rebuildEntry(entry,null);rows=entry.outline.map(o=>({type:o.type,label:o.label,p:o.p}));draw();$('oMsg').textContent='رجعنا للفهرس الآلي.'};
+ };
+ draw();box.scrollIntoView({block:'start'});
+}
 let RV=null;const revStore=[];
 async function openReview(r,pages,startIdx){
  const box=$('rev');box.hidden=false;
@@ -818,7 +895,8 @@ $('read').onclick=async()=>{
    const clean=cleanPages(pages);let pg=clean.pages;const manual=$('off').value.trim();
    if(manual!==''&&/^-?\d+$/.test(manual))pg=clean.pages.map((c,i)=>({n:pages[i].idx+Number(manual),lines:c.lines}));
    let vOut=null;if(aiOutline){vOut=verifyOutline(aiOutline,pg);aiTags.push(vOut?`<span class="tag">فهرس الذكاء: ${vOut.length} من ${aiOutline.length} عنوانًا موثّقًا بنص الكتاب</span>`:'<span class="tag w">فهرس الذكاء لم يُوثَّق بنص الكتاب فتجاهلته واستخدمت الكشف التلقائي</span>')}
-   const {chunks,outline}=chunkBook(pg,{book:r.title,edition:r.edition,sem:r.semester==='1'?'الأول':'الثاني',autoHeadings:$('auto').value==='1',aiOutline:vOut});
+   const mOut=await loadOutl(r.file);if(mOut)aiTags.push(`<span class="tag">فهرس عدّلته بنفسك: ${mOut.length} عنوانًا (يتقدّم على الآلي)</span>`);
+   const {chunks,outline}=chunkBook(pg,{book:r.title,edition:r.edition,sem:r.semester==='1'?'الأول':'الثاني',autoHeadings:$('auto').value==='1',aiOutline:mOut||vOut});
    if(aiReady&&!rr.testOnly){try{st.textContent='الذكاء يفحص جودة القراءة…';aiReview=await aiReviewFor(pg)}catch(e){aiTags.push(`<span class="tag w">تعذّر فحص الجودة: ${esc(String(e&&e.message||e).slice(0,80))}</span>`)}}
    if(aiReview){aiTags.push(`<span class="tag ${aiReview.score>=75?'':aiReview.score>=50?'w':'b'}">تقييم الذكاء لجودة القراءة: ${aiReview.score}/100</span>`);
     if(aiReview.reversed)aiTags.push('<span class="tag b">الذكاء يرى أن النص معكوس: جرّب «عكس حروف الكلمات» أو «عكس ترتيب كلمات السطر»</span>');
@@ -837,15 +915,16 @@ $('read').onclick=async()=>{
    if(bhl.pct!=null)tags.push(`<span class="tag ${bhl.pct>=80?'':bhl.pct>=50?'w':'b'}">صفحات سليمة النص: ${bhl.pct}% (${bhl.good} من ${bhl.total})</span>`);
    if(bhl.pct!=null&&bhl.pct<60)tags.push('<span class="tag b">أغلب الصفحات رموز غير مفهومة: اختر OCR «إجباري» أو وضع الذكاء «إعادة قراءة الصفحات الرديئة»</span>');
    st.innerHTML=tags.concat(aiTags).join('');
-   out.push({r,chunks,outline,pages:pg});revStore[i]=revPages;
+   const entry={r,chunks,outline,pages:pg};out.push(entry);revStore[i]=revPages;
    st.querySelectorAll('.revbtn').forEach(b=>b.onclick=()=>openReview(r,revStore[+b.dataset.r]).catch(e=>say('تعذّر فتح المراجعة: '+(e&&e.message||e),'bad')));
    const mid=Math.floor(chunks.length/2),smp=chunks.length>8?[chunks[0],chunks[mid],chunks[mid+1]]:chunks.slice(0,3);
    const sampleTxt=smp.map(c=>`[${c.u||'—'} | ${c.l||'—'} | ص ${c.p}]\n${c.t.slice(0,300)}`).join('\n\n');
-   const outTxt=outline.slice(0,40).map(o=>`${o.type==='unit'?'■':'  •'} ${o.label} (ص ${o.p})`).join('\n');
-   $('prev').insertAdjacentHTML('beforeend',`<details open><summary>${esc(r.title)} — عينة ما قُرئ</summary><pre>${esc(sampleTxt||'لا نص')}</pre>${outTxt?`<details><summary>الفهرس المكتشف</summary><pre>${esc(outTxt)}</pre></details>`:''}</details>`);
+   const outTxt=outTxtOf(outline);
+   $('prev').insertAdjacentHTML('beforeend',`<details open><summary>${esc(r.title)} — عينة ما قُرئ</summary><pre>${esc(sampleTxt||'لا نص')}</pre><details open><summary>الفهرس المكتشف <span class="oc"></span></summary><div class="btns"><button type="button" class="g oedbtn">تعديل الفهرس بنفسي</button></div><pre class="oout">${esc(outTxt||'لا فهرس')}</pre></details></details>`);
+   {const pv=$('prev').lastElementChild;entry.elOut=pv.querySelector('.oout');entry.elCnt=pv.querySelector('.oc');pv.querySelector('.oedbtn').onclick=()=>openOutline(entry);rebuildEntryCount(entry)}
    showMath(chunks).catch(()=>{});
   }
-  built=out;$('up').disabled=testOnly||!out.some(o=>o.chunks.length);say((testOnly?'هذي تجربة فقط ولن تُرفع: إذا العينة سليمة غيّر الخيار إلى «تلقائي» أو «إجباري» وأعد القراءة. ':'')+'انتهت القراءة. راجع العينة: إذا كانت الجمل العربية سليمة وأرقام الصفحات منطقية، أكّد وارفع.','ok');
+  built=out;window.__built=out;$('up').disabled=testOnly||!out.some(o=>o.chunks.length);say((testOnly?'هذي تجربة فقط ولن تُرفع: إذا العينة سليمة غيّر الخيار إلى «تلقائي» أو «إجباري» وأعد القراءة. ':'')+'انتهت القراءة. راجع العينة: إذا كانت الجمل العربية سليمة وأرقام الصفحات منطقية، أكّد وارفع.','ok');
  }catch(e){say('تعذّرت قراءة الملف: '+(e&&e.message||e),'bad')}
  bar.hidden=true;fill.style.width='0';$('read').disabled=false;$('stop').hidden=true;
  if(resumeFlag&&$('autoc').checked&&!stopFlag){resumeFlag=false;autoResume()}
