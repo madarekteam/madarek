@@ -203,12 +203,17 @@ function fixLamAlef(line){
   return o;
  });
 }
+// قياس بسيط بوحدته لا يحتاج LaTeX: «$50 \text{ m}$» ← «50 m»، و«$\text{cm}$» ← «cm».
+function plainUnits(l){return String(l).replace(/\$\s*([0-9\u0660-\u0669][0-9\u0660-\u0669.,\u066B]*)\s*\\(?:text|mathrm)\{\s*([^{}$]*?)\s*\}\s*\$/g,'$1 $2').replace(/\$\s*\\(?:text|mathrm)\{\s*([^{}$]*?)\s*\}\s*\$/g,'$1')}
+// الذكاء يقرأ «؛» فيكتبها «؟» قبل «فهي/فهو/فإن…» (جملة لا تستمر بعد علامة سؤال هكذا).
+function fixQMark(l){return String(l).replace(/\u061F(\s+)(\u0641(?:\u0647\u064A|\u0647\u0648|\u0647\u0645|\u0625\u0646|\u0625\u0646\u0647|\u0625\u0646\u0647\u0627|\u0644\u0630\u0644\u0643|\u0644\u0647\u0630\u0627)(?=\s|$|[\u060C.]))/g,'\u061B$1$2')}
 function cleanPages(pagesIn){
  let pages=pagesIn.map(p=>({idx:p.idx,lines:p.lines.map(l=>String(l).normalize('NFKC').replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]/g,'').replace(/\s+([\u064B-\u065F\u0670])/g,'$1').replace(/\s+/g,' ').trim()).filter(Boolean)}));
  // كشف عيب ترتيب لام-ألف على مستوى الكتاب كله ثم الإصلاح (لا نمسّ كتابًا سليم الاستخراج).
  const lamHits=pages.reduce((n,p)=>n+lamDefectCount(p.lines.join(' ')),0),lamFixed=lamHits>=3;
  if(lamFixed)pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(fixLamAlef)}));
  pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(fixFormulas)}));
+ pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>fixQMark(plainUnits(l)))}));
  // ترقيم البنود يظهر معكوسًا في أسطر الرموز («RT = TS )2» تصبح «2) RT = TS»).
  pages=pages.map(p=>({idx:p.idx,lines:p.lines.map(l=>{const m=l.match(/^(.*\S)\s+\)\s*(\d{1,2})$/);return m&&(m[1].match(/\(/g)||[]).length===(m[1].match(/\)/g)||[]).length?m[2]+') '+m[1]:l})}));
  const N=pages.length,freq=new Map();
