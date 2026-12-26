@@ -31,6 +31,10 @@ export const TRUSTED = [
   'mayoclinic.org', 'clevelandclinic.org', 'nih.gov', 'cdc.gov', 'nasa.gov', 'noaa.gov',
   // موسوعات ومعرفة
   'britannica.com', 'nationalgeographic.com', 'khanacademy.org',
+  // رياضيات وتعليم (مراجع مفتوحة وجمعيات علمية)
+  'mathworld.wolfram.com', 'wolframalpha.com', 'mathsisfun.com', 'geogebra.org', 'desmos.com', 'openstax.org',
+  'libretexts.org', 'tutorial.math.lamar.edu', 'ams.org', 'maa.org', 'encyclopediaofmath.org', 'proofwiki.org',
+  'nrich.maths.org', 'artofproblemsolving.com', 'brilliant.org', 'ien.edu.sa',
   // وكالات أنباء وصحافة موثوقة
   'reuters.com', 'apnews.com', 'bbc.com', 'bbc.co.uk', 'aljazeera.net', 'aljazeera.com', 'arabnews.com', 'aawsat.com',
   'alarabiya.net', 'france24.com', 'dw.com', 'okaz.com.sa', 'alriyadh.com', 'argaam.com',
@@ -44,6 +48,10 @@ export const TRUSTED = [
 ];
 // ويكيبيديا موسوعة مفتوحة التحرير: نستعملها كمرجع ثانوي ونوسمها بذلك.
 const WIKI = ['ar.wikipedia.org', 'en.wikipedia.org'];
+// مواقع الرياضيات الموثوقة: يُحصر بحث الأسئلة الرياضية فيها أولًا.
+export const MATH_DOMAINS = ['khanacademy.org', 'mathworld.wolfram.com', 'wolframalpha.com', 'mathsisfun.com', 'geogebra.org', 'desmos.com', 'openstax.org', 'libretexts.org', 'tutorial.math.lamar.edu', 'ams.org', 'maa.org', 'encyclopediaofmath.org', 'proofwiki.org', 'nrich.maths.org', 'artofproblemsolving.com', 'brilliant.org', 'ien.edu.sa', 'britannica.com'];
+const MATHQ = /معادل|دالة|دوال|تكامل|اشتقاق|مشتق|نهاية|نهايات|مثلث|هندس|جبر|احتمال|متتابع|متباينة|لوغاريتم|أسي|جذر|كثير(?:ة|ات)?\s*(?:ال)?حدود|مصفوف|إحصاء|احصاء|رياضيات|رياضية|مبرهنة|نظرية|برهان|تحليل\s*(?:ال)?عوامل|قطع\s*(?:مكافئ|ناقص|زائد)|\b(?:sin|cos|tan|log|ln)\b|\w\^\d|\bx\b.*=|\bmath/i;
+export const isMathQ = q => MATHQ.test(String(q || ''));
 
 export function hostOf(u) { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } }
 export function isTrusted(u) {
@@ -53,7 +61,7 @@ export function isTrusted(u) {
 }
 
 /* ===== متى نبحث؟ ===== */
-const EXPLICIT = /ابحث\s*(لي\s*)?(في|عن|بال)?\s*(النت|الانترنت|الإنترنت|الويب|قوقل|جوجل)|دوّر\s*(لي\s*)?في\s*(النت|الانترنت|الإنترنت)|من\s*الانترنت|من\s*الإنترنت|من\s*النت/;
+const EXPLICIT = /ابحث(?:ي)?\s+(?:لي\s+)?(?:عن|في\s+(?:موقع|مواقع|المواقع))|(?:من|في)\s+(?:المواقع|مواقع)\s+(?:الموثوق|الرياض|العلمي)|ابحث\s*(لي\s*)?(في|عن|بال)?\s*(النت|الانترنت|الإنترنت|الويب|قوقل|جوجل)|دوّر\s*(لي\s*)?في\s*(النت|الانترنت|الإنترنت)|من\s*الانترنت|من\s*الإنترنت|من\s*النت/;
 const FRESH = /(كم\s+عمر|عمر(ه|ها)?\s+(الحين|الآن|الان)|سعر|أسعار|اسعار|الآن|الان|الحين|حاليا|حاليًا|حالياً|اليوم|آخر|اخر|أحدث|احدث|جديد|أخبار|اخبار|نتيجة|نتائج|مباراة|مباريات|ترتيب|رئيس|وزير|ملك|أمير|ولي العهد|من فاز|مين فاز|هل مات|توفي|طقس|الطقس|درجة الحرارة|هذا العام|هذه السنة|هالسنة|الموسم|موعد|مواعيد|كم عدد سكان|عدد سكان|2025|2026|2027)/;
 const NOSEARCH = /^\s*(مرحبا|هلا|السلام|اهلا|أهلا|شكرا|شكراً|تمام|اوكي|اوك)\b/;
 
@@ -85,11 +93,11 @@ async function getJSON(url, init = {}, ms = 3800) {
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 /* ===== مزوّد 1: Tavily (اختياري، مع قائمة النطاقات الموثوقة) ===== */
-async function tavily(env, q) {
+async function tavily(env, q, math) {
   const j = await getJSON('https://api.tavily.com/search', {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + env.TAVILY_API_KEY },
-    body: JSON.stringify({ query: q, max_results: 8, search_depth: 'basic', include_answer: false, include_domains: [...TRUSTED.filter(d => d.includes('.')), ...WIKI] })
+    body: JSON.stringify({ query: q, max_results: 8, search_depth: 'basic', include_answer: false, include_domains: math ? MATH_DOMAINS : [...TRUSTED.filter(d => d.includes('.')), ...WIKI] })
   }, 5500);
   return (j.results || []).map(r => ({ title: clip(r.title, 120), url: r.url, text: clip(r.content, 520), date: r.published_date || '' }));
 }
@@ -103,11 +111,12 @@ async function wiki(lang, q) {
 }
 
 /* ===== واجهة واحدة ===== */
-export async function webSearch(env, q) {
+export async function webSearch(env, q, { math = isMathQ(q) } = {}) {
   const query = cleanQuery(q);
   let out = [], provider = '';
   if (env && env.TAVILY_API_KEY) {
-    try { out = (await tavily(env, query)).filter(r => isTrusted(r.url) || WIKI.includes(hostOf(r.url))); provider = 'tavily'; } catch {}
+    if (math) { try { out = (await tavily(env, query, true)).filter(r => isTrusted(r.url)); provider = 'tavily-math'; } catch {} }
+    if (!out.length) { try { out = (await tavily(env, query, false)).filter(r => isTrusted(r.url) || WIKI.includes(hostOf(r.url))); provider = 'tavily'; } catch {} }
   }
   if (!out.length) {
     const [a, e] = await Promise.allSettled([wiki('ar', query), wiki('en', query)]);

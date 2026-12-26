@@ -100,10 +100,10 @@ export async function bookAi(env, b) {
   }
 
   // ai_outline
-  const txt = s(b.text, 7000);
+  const txt = s(b.text, 11000);
   if (txt.length < 80) return J({ error: 'نص المحتويات قصير.' }, 400);
   try {
-    const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: OUTLINE_SYS }, { role: 'user', content: txt }], max_completion_tokens: 1800, temperature: 0, ...NO_THINK });
+    const r = await runAI(env, 'chat', { messages: [{ role: 'system', content: OUTLINE_SYS }, { role: 'user', content: txt }], max_completion_tokens: 3600, temperature: 0, ...NO_THINK });
     const o = cleanOutline(parseJSON(textOf(r)));
     return J({ outline: o || [] });
   } catch (e) { return J({ error: 'تعذّر استخراج الفهرس: ' + s(e && e.message, 120) }, 502); }

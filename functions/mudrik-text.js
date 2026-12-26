@@ -408,7 +408,65 @@ function aiTextCheck(oldLines,newText,finish){
  if(oldAr>=500&&nAr<oldAr*.45&&(old.match(/[=<>≤≥±×÷√∑∫^]/g)||[]).length<8)return{ok:false,why:'short'};
  return{ok:true,why:''};
 }
+// ===== v2.33: الفهرس من صفحة «المحتويات» المطبوعة نفسها، ثم توثيق كل عنوان بنص الصفحة الفعلية وتصحيح الإزاحة =====
+const TOC_HEAD=/^[\s\W]*(?:فهرس\s*)?(?:المحتويات|محتويات\s*الكتاب|الفهرس)[\s\W]*$/;
+const TOC_ORD='الأول|الاول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر|الحادي عشر|الثاني عشر';
+const tocClean=l=>D2L(String(l==null?'':l).replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]/g,' ')).replace(/(?:\s*[.·…_ـ]){2,}\s*/g,' ').replace(/\s+/g,' ').trim();
+const tocTitleOk=t=>t.length>=3&&ARW(t)>=.8&&!/[0-9A-Za-z=()]/.test(t)&&t.split(/\s+/).length<=9;
+function tocEntry(raw){
+ let s=tocClean(raw);if(s.length<4||s.length>150)return null;
+ let pg=null,m;
+ if(m=s.match(/^(.*[^\d\s])\s+(\d{1,3})$/)){s=m[1].trim();pg=+m[2]}
+ else if(m=s.match(/^(\d{1,3})\s+([^\d\s].*)$/)){s=m[2].trim();pg=+m[1]}
+ if(!pg||pg<1||pg>999)return null;
+ s=s.replace(/\s*[:：]\s*$/,'');
+ if(m=s.match(new RegExp('^(?:ال)?(?:فصل|وحدة)\\s*(?:رقم\\s*)?(\\d{1,2}|'+TOC_ORD+')\\s*[:：\\-–—]?\\s*(.*)$'))){const t=m[2].trim();return{type:'unit',label:('الفصل '+m[1]+(tocTitleOk(t)?': '+t:'')).slice(0,80),p:pg}}
+ if(m=s.match(/^(?:الدرس\s*)?(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*[:：\-–—]?\s*(.+)$/)){const t=m[3].trim();if(tocTitleOk(t)&&!SECT_T.test(t))return{type:'lesson',label:('الدرس '+m[1]+'-'+m[2]+': '+t).slice(0,80),p:pg};return null}
+ if(m=s.match(/^(.+?)\s+(\d{1,2})\s*[-–—]\s*(\d{1,2})$/)){const t=m[1].trim();if(tocTitleOk(t)&&!SECT_T.test(t))return{type:'lesson',label:('الدرس '+m[2]+'-'+m[3]+': '+t).slice(0,80),p:pg};return null}
+ if(m=s.match(new RegExp('^الدرس\\s*(?:(\\d{1,2}|'+TOC_ORD+')\\s*)?[:：\\-–—]?\\s*(.+)$'))){const t=m[2].trim();if(tocTitleOk(t)&&!SECT_T.test(t))return{type:'lesson',label:('الدرس'+(m[1]?' '+m[1]:'')+': '+t).slice(0,80),p:pg};return null}
+ if(tocTitleOk(s)&&s.split(/\s+/).length>=2&&!SECT_T.test(s)&&!JUNK_T(s))return{type:'plain',label:s.slice(0,80),p:pg};
+ return null}
+function tocPages(pages,maxScan=45){
+ const P=pages.slice(0,maxScan),ents=p=>p.lines.map(tocEntry).filter(Boolean);let start=-1;
+ for(let i=0;i<P.length;i++)if(P[i].lines.some(l=>TOC_HEAD.test(tocClean(l)))&&ents(P[i]).length>=4){start=i;break}
+ if(start<0)for(let i=0;i<P.length;i++)if(ents(P[i]).filter(e=>e.type!=='plain').length>=6){start=i;break}
+ if(start<0)return[];
+ const out=[P[start]];for(let i=start+1;i<P.length&&out.length<6;i++){if(ents(P[i]).length>=3)out.push(P[i]);else break}
+ return out}
+// يستخرج فهرسًا خامًا من صفحات المحتويات (بلا ذكاء ولا تكلفة): [{type:'unit'|'lesson',label,p}]
+function tocOutline(pages){
+ const tp=tocPages(pages);if(!tp.length)return null;
+ let es=tp.flatMap(p=>p.lines.map(tocEntry).filter(Boolean));
+ const typed=es.filter(e=>e.type!=='plain'),nL=typed.filter(e=>e.type==='lesson').length,nU=typed.filter(e=>e.type==='unit').length;
+ es=nL>=2?typed:nU>=1&&es.filter(e=>e.type==='plain').length>=3?es.map(e=>e.type==='plain'?{...e,type:'lesson'}:e):typed;
+ const seen=new Set();es=es.filter(e=>{const k=e.type+AR(e.label);if(seen.has(k))return false;seen.add(k);return true});
+ return es.length>=3?es:null}
+// يوثّق كل عنوان بنص الكتاب: يبحث قرب رقم الصفحة المطبوع، ويقدّر الإزاحة العامة ويطبّقها على ما لم يوثَّق.
+function snapOutline(entries,pages){
+ if(!Array.isArray(entries)||!entries.length)return null;
+ const byN=new Map(pages.filter(p=>p.n>=1).map(p=>[p.n,AR(p.lines.join(' '))]));
+ const wordsOf=e=>AR(String(e.label).replace(/^(?:الدرس|الفصل|الوحدة)\s*[\d\-–]*\s*:?\s*/,'')).split(/[^ء-ي0-9a-z]+/).filter(w=>w.length>2&&!STOP.has(w));
+ const score=(ws,n)=>{const t=byN.get(n);if(!t||!ws.length)return 0;return ws.filter(w=>t.includes(w)).length/ws.length};
+ const rows=entries.map(e=>{const ws=wordsOf(e);let best=null;
+  for(let d=-3;d<=4;d++){const n=e.p+d,sc=score(ws,n);if(sc>=.6&&(!best||sc>best.sc+.001||(Math.abs(sc-best.sc)<=.001&&Math.abs(d)<Math.abs(best.d))))best={n,d,sc}}
+  return{e,ws,best}});
+ const ds=rows.filter(r=>r.best&&r.best.sc>=.8).map(r=>r.best.d).sort((a,b)=>a-b),med=ds.length?ds[Math.floor(ds.length/2)]:0;
+ const okN=rows.filter(r=>r.best).length;
+ if(okN<Math.max(2,Math.ceil(entries.length*.4)))return null;
+ const out=[];
+ for(const r of rows){let n=null;
+  if(r.best)n=r.best.n;
+  else{const g=r.e.p+med;if(byN.has(g)&&(score(r.ws,g)>=.35||r.e.type==='unit'))n=g}
+  if(n!=null)out.push({type:r.e.type,label:r.e.label,p:n})}
+ out.sort((a,b)=>a.p-b.p||(a.type==='unit'?-1:b.type==='unit'?1:0));
+ return out.length>=2?{entries:out,verified:okN,total:entries.length,shift:med}:null}
+// الأفضل بين فهرس صفحة المحتويات (مجاني) وفهرس الذكاء: الأول مفضّل إن لم يقل كثيرًا عن الثاني.
+function pickOutline(toc,ai){
+ if(toc&&toc.entries.length>=3&&(!ai||toc.entries.length>=ai.entries.length*.8))return{src:'toc',...toc};
+ if(ai&&ai.entries.length>=2)return{src:'ai',...ai};
+ return toc&&toc.entries.length>=3?{src:'toc',...toc}:null}
+
 /*END TEXT-LIB*/
 
 
-export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect,lexScan,cleanOcrText,aiTextCheck,collapseLoops,loopCover,plainUnits,fixQMark};
+export{arithFlags,arithEval,planRegions,mergeRegions,susLine,AR,STOP,SYN,stem,tok,shardOf,splitText,buildIndex,detectHeading,cleanPages,chunkBook,extractionHealth,fixLetters,fixWordOrder,D2L,badPage,pageScore,bookHealth,verifyOutline,fixLamAlef,lamDefectCount,fixFormulas,formulaSuspect,lexScan,cleanOcrText,aiTextCheck,collapseLoops,loopCover,plainUnits,fixQMark,tocEntry,tocPages,tocOutline,snapOutline,pickOutline};
