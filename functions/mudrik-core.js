@@ -230,6 +230,12 @@ const dig=x=>Number(String(x).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.index
 export function parseLessonSel(topic){
  const t=AR(String(topic||'')),n=t.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
  let m;
+ // الأخير: «آخر وحدة / الوحدة الأخيرة» ثم «آخر درسين / الدرسين الأخيرين / الدرس الأخير»
+ if(/(?:^|\s)(?:اخر|الاخير[هة]?)\s*(?:وحده|فصل|باب)|(?:وحده|فصل|باب)\s*(?:ال)?اخير/.test(n))return{unit:-1};
+ if(/(?:^|\s)(?:اول|الاولي?)\s*(?:وحده|فصل|باب)(?!\s*\d)/.test(n)&&!/(?:وحده|فصل|باب)\s*(?:\d|ال)/.test(n))return{unit:1};
+ if(m=n.match(/(?:^|\s)(?:اخر|الاخير[هة]?)\s*(\d+)?\s*(درسين|درسان|ثلاثه\s*دروس|ثلاث\s*دروس|اربعه\s*دروس|اربع\s*دروس|خمسه\s*دروس|خمس\s*دروس|دروس|درس)/)){
+  const w=m[2].replace(/\s*دروس$/,'').replace(/ه$/,'');const N=m[1]?Number(m[1]):(NUMW[w]||NUMW[m[2]]||(m[2]==='درس'?1:0));if(N>=1&&N<=12)return{last:N}}
+ if(m=n.match(/(درسين|درسان|الدرسين|الدروس|الدرس)\s*(?:ال)?(اخير(?:ين|ان|ه|ة)?)/)){const N=/درسين|درسان|الدرسين/.test(m[1])||/ين$|ان$/.test(m[2])?2:m[1]==='الدروس'?3:1;return{last:N}}
  if(m=n.match(/(?:^|\s)(?:اول|الاولي?)\s*(\d+)?\s*(درسين|درسان|ثلاثه\s*دروس|ثلاث\s*دروس|اربعه\s*دروس|اربع\s*دروس|خمسه\s*دروس|خمس\s*دروس|دروس|درس)/)){
   const w=m[2].replace(/\s*دروس$/,'').replace(/ه$/,'');const N=m[1]?Number(m[1]):(NUMW[w]||NUMW[m[2]]||(m[2]==='درس'?1:0));if(N>=1&&N<=12)return{first:N}}
  if(m=n.match(/(?:الدرس|درس)\s*(\d+)\s*[-–/]\s*(\d+)/))return{label:m[1]+'-'+m[2]};
@@ -238,21 +244,23 @@ export function parseLessonSel(topic){
  return null;
 }
 // lessons: قائمة (كتاب، وحدة، درس) بترتيب الظهور في الكتاب.
+const NOT_LESSON=/مسرد|ملحق|فهرس|المراجع|مراجعه|مراجعة|اختبار|تراكمي|المصطلحات|الجداول|المحتويات|مقدمة الكتاب/;
 export function lessonsOf(all){
  const out=[],seen=new Set();
- for(const x of all){const c=x.c;if(!c||!c.l)continue;const k=String(c.b||'')+'|'+c.l;if(!seen.has(k)){seen.add(k);out.push({b:c.b,u:c.u,l:c.l})}}
+ for(const x of all){const c=x.c;if(!c||!c.l||NOT_LESSON.test(String(c.l)))continue;const k=String(c.b||'')+'|'+c.l;if(!seen.has(k)){seen.add(k);out.push({b:c.b,u:c.u,l:c.l,p:c.p})}}
  return out;
 }
 export function pickLessons(all,sel){
  const ls=lessonsOf(all);if(!sel||!ls.length)return[];
  if(sel.first)return ls.slice(0,sel.first);
+ if(sel.last)return ls.slice(-sel.last);
  if(sel.lesson)return sel.lesson.map(i=>ls[i-1]).filter(Boolean);
  if(sel.label){const [a,b]=sel.label.split('-');return ls.filter(x=>new RegExp('(?:^|[^0-9])'+a+'\\s*[-–]\\s*'+b+'(?:[^0-9]|$)').test(D2A(x.l)))}
- if(sel.unit){const us=[...new Set(ls.map(x=>x.b+'|'+(x.u||'')))];const key=us[sel.unit-1];return key?ls.filter(x=>x.b+'|'+(x.u||'')===key):[]}
+ if(sel.unit){const us=[...new Set(ls.map(x=>x.b+'|'+(x.u||'')))];const key=sel.unit<0?us[us.length-1]:us[sel.unit-1];return key?ls.filter(x=>x.b+'|'+(x.u||'')===key):[]}
  return[];
 }
 const D2A=s=>String(s).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
-async function loadAll(env,g,s,sem){
+export async function loadAll(env,g,s,sem){
  const base0=scopeKey(g,s,sem),h=await kvJSON(env.KB,base0+':h');
  if(validHeader(h,g,s,sem)){
   const np=Math.min(Math.ceil(h.n/h.ps),40),pages=await Promise.all(Array.from({length:np},(_,i)=>kvJSON(env.KB,`${base0}:${h.ver}:c:${i}`)));
@@ -273,6 +281,22 @@ export async function retrieveLessons(env,g,s,sem,sel,k=12){
   const pick=mine.length<=k?mine:Array.from({length:k},(_,j)=>mine[Math.min(mine.length-1,Math.floor((j+.5)*mine.length/k))]);
   return{hits:[...new Map(pick.map(x=>[x.d,x])).values()].map(shape),lessons:ls.map(x=>x.l)};
  }catch{return null}
+}
+
+
+// فهرس دروس الكتاب المرفوع (بالترتيب) مع مقاطعه، ليحدد الذكاء النطاق من الفهرس الحقيقي لا من تخمين.
+export async function scopeCatalog(env,g,s,sem){
+ sem=semNorm(sem)||'1';
+ if(!env.KB||!GN[g]||!SCIENCE_SUBJECTS.has(s)||!semesterAllowed(g,sem))return null;
+ try{const {all,shape}=await loadAll(env,g,s,sem),lessons=lessonsOf(all);return lessons.length?{all,shape,lessons}:null}catch{return null}
+}
+// idxs: أرقام دروس تبدأ من 1 كما في الفهرس المعروض للذكاء.
+export function hitsForLessons(cat,idxs,k=12){
+ const ls=[...new Set(idxs)].map(i=>cat.lessons[i-1]).filter(Boolean);if(!ls.length)return null;
+ const keys=new Set(ls.map(x=>x.b+'|'+x.l)),mine=cat.all.filter(x=>x.c&&typeof x.c.t==='string'&&keys.has(x.c.b+'|'+x.c.l)&&AR(x.c.t).replace(/\s/g,'').length>=150);
+ if(!mine.length)return null;
+ const pick=mine.length<=k?mine:Array.from({length:k},(_,j)=>mine[Math.min(mine.length-1,Math.floor((j+.5)*mine.length/k))]);
+ return{hits:[...new Map(pick.map(x=>[x.d,x])).values()].map(cat.shape),lessons:ls.map(x=>x.l)};
 }
 
 // ===== بحث علمي مفهرس (OpenAlex) =====
