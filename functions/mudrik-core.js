@@ -220,6 +220,61 @@ export async function expandHits(env,g,s,sem,hits,want){
  }catch{return hits}
 }
 
+
+// ===== v2.34: اختيار دروس بعينها («أول درسين»، «الوحدة 2»، «الدرس 3») من ترتيب الكتاب نفسه =====
+const ORD0={'الاول':1,'الاولى':1,'الثاني':2,'الثانية':2,'الثالث':3,'الثالثة':3,'الرابع':4,'الرابعة':4,'الخامس':5,'الخامسة':5,'السادس':6,'السادسة':6,'السابع':7,'السابعة':7,'الثامن':8,'التاسع':9,'العاشر':10};
+const ORD=Object.fromEntries(Object.entries(ORD0).map(([k,v])=>[AR(k),v]));
+const NUMW={'درسين':2,'درسان':2,'ثلاثة':3,'ثلاث':3,'اربعة':4,'اربع':4,'خمسة':5,'خمس':5,'ستة':6,'ست':6};
+const dig=x=>Number(String(x).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+// يحوّل عبارة الطالب إلى اختيار: {first:N} | {lesson:N} | {unit:N} | {label:'3-1'} أو null
+export function parseLessonSel(topic){
+ const t=AR(String(topic||'')),n=t.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+ let m;
+ if(m=n.match(/(?:^|\s)(?:اول|الاولي?)\s*(\d+)?\s*(درسين|درسان|ثلاثه\s*دروس|ثلاث\s*دروس|اربعه\s*دروس|اربع\s*دروس|خمسه\s*دروس|خمس\s*دروس|دروس|درس)/)){
+  const w=m[2].replace(/\s*دروس$/,'').replace(/ه$/,'');const N=m[1]?Number(m[1]):(NUMW[w]||NUMW[m[2]]||(m[2]==='درس'?1:0));if(N>=1&&N<=12)return{first:N}}
+ if(m=n.match(/(?:الدرس|درس)\s*(\d+)\s*[-–/]\s*(\d+)/))return{label:m[1]+'-'+m[2]};
+ if(m=n.match(/(?:الوحده|الفصل|الباب)\s*(\d+|[ء-ي]+)/)){const v=/^\d+$/.test(m[1])?Number(m[1]):ORD[m[1]];if(v)return{unit:v}}
+ if(m=n.match(/(?:الدرس|درس)\s*(\d+|[ء-ي]+)(?:\s*و\s*(\d+|[ء-ي]+))?/)){const f=x=>x&&(/^\d+$/.test(x)?Number(x):ORD[x]);const a=f(m[1]);if(a)return{lesson:[a,f(m[2])].filter(Boolean)}}
+ return null;
+}
+// lessons: قائمة (كتاب، وحدة، درس) بترتيب الظهور في الكتاب.
+export function lessonsOf(all){
+ const out=[],seen=new Set();
+ for(const x of all){const c=x.c;if(!c||!c.l)continue;const k=String(c.b||'')+'|'+c.l;if(!seen.has(k)){seen.add(k);out.push({b:c.b,u:c.u,l:c.l})}}
+ return out;
+}
+export function pickLessons(all,sel){
+ const ls=lessonsOf(all);if(!sel||!ls.length)return[];
+ if(sel.first)return ls.slice(0,sel.first);
+ if(sel.lesson)return sel.lesson.map(i=>ls[i-1]).filter(Boolean);
+ if(sel.label){const [a,b]=sel.label.split('-');return ls.filter(x=>new RegExp('(?:^|[^0-9])'+a+'\\s*[-–]\\s*'+b+'(?:[^0-9]|$)').test(D2A(x.l)))}
+ if(sel.unit){const us=[...new Set(ls.map(x=>x.b+'|'+(x.u||'')))];const key=us[sel.unit-1];return key?ls.filter(x=>x.b+'|'+(x.u||'')===key):[]}
+ return[];
+}
+const D2A=s=>String(s).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+async function loadAll(env,g,s,sem){
+ const base0=scopeKey(g,s,sem),h=await kvJSON(env.KB,base0+':h');
+ if(validHeader(h,g,s,sem)){
+  const np=Math.min(Math.ceil(h.n/h.ps),40),pages=await Promise.all(Array.from({length:np},(_,i)=>kvJSON(env.KB,`${base0}:${h.ver}:c:${i}`)));
+  const all=[];pages.forEach((pg,i)=>{if(Array.isArray(pg))pg.forEach((c,j)=>all.push({d:i*h.ps+j,c}))});
+  return{all,shape:x=>({source:'عين',verifiedByAdmin:true,stage:'ثانوي',grade:String(g),subject:s,bookTitle:x.c.b,semester:x.c.sem||h.semester,edition:x.c.e||'',u:x.c.u,l:x.c.l,p:x.c.p,t:x.c.t,_d:x.d})};
+ }
+ const arr=await loadBookChunks(env,g,s,sem);
+ return{all:arr.map((c,d)=>({d,c:{b:c.bookTitle,u:c.u,l:c.l,p:c.p,t:c.t}})),shape:x=>({...arr[x.d],_d:x.d})};
+}
+// مقاطع الدروس المختارة (موزعة بالتساوي إن كثرت). تُعيد {hits, lessons} أو null إن لم تُوجد.
+export async function retrieveLessons(env,g,s,sem,sel,k=12){
+ sem=semNorm(sem)||'1';
+ if(!env.KB||!GN[g]||!SCIENCE_SUBJECTS.has(s)||!semesterAllowed(g,sem)||!sel)return null;
+ try{
+  const {all,shape}=await loadAll(env,g,s,sem),ls=pickLessons(all,sel);if(!ls.length)return null;
+  const keys=new Set(ls.map(x=>x.b+'|'+x.l)),mine=all.filter(x=>x.c&&typeof x.c.t==='string'&&keys.has(x.c.b+'|'+x.c.l)&&AR(x.c.t).replace(/\s/g,'').length>=150);
+  if(!mine.length)return null;
+  const pick=mine.length<=k?mine:Array.from({length:k},(_,j)=>mine[Math.min(mine.length-1,Math.floor((j+.5)*mine.length/k))]);
+  return{hits:[...new Map(pick.map(x=>[x.d,x])).values()].map(shape),lessons:ls.map(x=>x.l)};
+ }catch{return null}
+}
+
 // ===== بحث علمي مفهرس (OpenAlex) =====
 function abstractFromIndex(idx){if(!idx||typeof idx!=='object')return'';const a=[];for(const [word,positions] of Object.entries(idx))for(const p of positions||[])a[p]=word;return a.filter(Boolean).join(' ').slice(0,1100)}
 export async function research(q){

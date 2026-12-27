@@ -1,4 +1,4 @@
-import { retrieve, retrieveSpread, expandHits, runAI, textOf, tok, AR } from './mudrik-core.js';
+import { retrieve, retrieveSpread, expandHits, parseLessonSel, retrieveLessons, runAI, textOf, tok, AR } from './mudrik-core.js';
 import { kbScopes } from './mudrik-books.js';
 import { topicsFor } from './mudrik-map.js';
 import { verifyIdToken, trackQuiz } from './mudrik-auth.js';
@@ -69,13 +69,17 @@ export async function onRequestPost({request,env}){
   const n=Math.max(2,Math.min(20,Number.parseInt(b.count,10)||10));const isQ=['qk','ql','qm'].includes(subject);const types=isQ?['mcq']:(Array.isArray(b.types)?[...new Set(b.types.filter(x=>TYPES.has(x)))]:['mcq','tf']);
   const difficulty=['سهل','متوسط','صعب','متدرج'].includes(b.difficulty)?b.difficulty:'متدرج';
   if(topic.length<3)return J({error:'اكتب موضوعًا واضحًا للاختبار.'},400);if(!types.length)return J({error:'اختر نوع سؤال واحدًا على الأقل.'},400);
-  let bookHits=[],bookMeta=null,useG=grade,useSem=semester;
+  let bookHits=[],bookMeta=null,useG=grade,useSem=semester,selLabel='';
   const want=Math.max(6,Math.min(16,Math.ceil(n*.8))),broad=isBroad(topic,subject);
   if(SCIENCE.has(subject)){
    const sc=await pickScope(env,grade,subject,semester);
    if(sc){useG=sc.g;useSem=sc.sem;
     try{
-     if(broad)bookHits=await retrieveSpread(env,useG,subject,useSem,want);
+     const sel=parseLessonSel(topic+' '+lesson);
+     if(sel){const r=await retrieveLessons(env,useG,subject,useSem,sel,Math.min(want,12));
+      if(!r)return J({error:'ما قدرت أحدد هذه الدروس في الكتاب المرفوع. اكتب اسم الدرس كما هو في الكتاب، أو اختر الدرس من القائمة.'},422);
+      bookHits=r.hits;selLabel=r.lessons.slice(0,6).join('، ')}
+     else if(broad)bookHits=await retrieveSpread(env,useG,subject,useSem,want);
      else{bookHits=await retrieve(env,useG,subject,useSem,topic,Math.min(want,8));bookHits=await expandHits(env,useG,subject,useSem,bookHits,want)}
     }catch{bookHits=[]}
    }
@@ -84,7 +88,7 @@ export async function onRequestPost({request,env}){
   const practiceRule=['qk','ql','qm'].includes(subject)?'\nأنشئ أسئلة تدريبية أصلية غير منقولة من اختبار رسمي. لا تصفها بأنها أسئلة رسمية أو مسرّبة. ركّز على قياس المهارة، وأرفق تفسيرًا تعليميًا واضحًا.':'';
   const sourceText=bookHits.length?'\n\nمصادر المنهج المعتمدة من كتب عين للمرحلة الثانوية فقط:\n'+bookHits.map((x,i)=>`[مقطع ${i+1}] ${x.bookTitle} — ${[x.semester,x.edition,x.u,x.l,x.p&&'ص '+x.p].filter(Boolean).join(' — ')}\n${x.t}`).join('\n\n'):'';
   const sourceRule=bookHits.length?'\nقيد إلزامي: يجب أن تكون كل الأسئلة والإجابات والتفسيرات مستندة حصريًا إلى المقاطع أعلاه. لا تستخدم معلومات خارجها. إذا لم تكفِ المقاطع لإنشاء العدد المطلوب من الأسئلة المؤكدة، أخرج كائن JSON يحتوي على error يوضح عدم كفاية المصدر بدل اختراع الأسئلة.':''; 
-  const subjLabel=SUBJECTS[subject],gradeLabel=grade==='any'?'المرحلة الثانوية':GRADES[grade],mp=lessonInfo(grade,subject,lesson);
+  const subjLabel=SUBJECTS[subject],gradeLabel=grade==='any'?'المرحلة الثانوية':GRADES[grade],mp=lessonInfo(grade,subject,selLabel||lesson);
   const BK='\nمخطط القدرات الكمي: وزّع الأسئلة على: نسب وتناسب ونسبة مئوية، معادلات وجبر، هندسة (مساحة، محيط، زوايا)، سرعة وزمن وعمل، إحصاء واحتمال بسيط، وأسئلة المقارنة بين كميتين. في سؤال المقارنة اكتب «القيمة الأولى: … القيمة الثانية: …» وخياراته دائمًا: القيمة الأولى أكبر / القيمة الثانية أكبر / القيمتان متساويتان / المعطيات غير كافية. احسب كل إجابة مرتين وتأكد منها، وتجنب الأرقام المعقدة.',BL='\nمخطط القدرات اللفظي: وزّع الأسئلة على: التناظر اللفظي (زوج كلمات ثم أربعة أزواج بنفس العلاقة)، إكمال الجمل (فراغ أو فراغان)، الخطأ السياقي (جملة فيها كلمة غير مناسبة للسياق، واطلب تحديدها)، المفردة الشاذة، واستيعاب المقروء (فقرة من 3 إلى 5 أسطر داخل نص السؤال ثم سؤال عنها). اكتب كل شيء داخل نص السؤال، ولا تستعمل الصح والخطأ إطلاقًا.';const blueprint=subject==='qk'?BK:subject==='ql'?BL:subject==='qm'?BK+BL+'\nوزّع الأسئلة بالتساوي تقريبًا بين الكمي واللفظي.':'';
   const levelRule=isQ?'':`\nالأسئلة لطلاب ${gradeLabel} في السعودية وبمستوى كتب المنهج. اربط كل سؤال مباشرة بالموضوع «${topic}»${mp?'، وبالدرس «'+mp+'»':''} ولا تخرج عنه. وتجنّب الأسئلة التافهة أو الحفظ السطحي أو أسئلة الصح والخطأ البديهية؛ اجعل نصف الأسئلة على الأقل تقيس الفهم والتطبيق.`;
   const stOf=hits=>hits.length?'\n\nمصادر المنهج المعتمدة من كتب عين للمرحلة الثانوية فقط:\n'+hits.map((x,i)=>`[مقطع ${i+1}] ${x.bookTitle} — ${[x.semester,x.edition,x.u,x.l,x.p&&'ص '+x.p].filter(Boolean).join(' — ')}\n${x.t}`).join('\n\n'):'';
