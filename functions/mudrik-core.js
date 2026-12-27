@@ -170,6 +170,56 @@ export async function retrieve(env,g,s,sem,q,k=4){
  return bm25(q,await loadBookChunks(env,g,s,sem),k);
 }
 
+
+// ===== v2.34: اختيار مقاطع موزَّعة على الكتاب كله (للاختبار الشامل) وتوسيع الدرس بجيرانه =====
+// يوزّع k مقطعًا على وحدات الكتاب بنسبة حجمها، وداخل كل وحدة بتباعد متساوٍ (فتتنوع الدروس).
+export function spreadPick(items,k){
+ const ok=items.filter(x=>x&&x.c&&typeof x.c.t==='string'&&AR(x.c.t).replace(/\s/g,'').length>=250&&!/المحتويات|الفهرس/.test(String(x.c.l||x.c.u||'')));
+ if(!ok.length||k<1)return[];
+ if(ok.length<=k)return ok;
+ const groups=[],idx=new Map();
+ for(const x of ok){const key=String(x.c.b||'')+'|'+String(x.c.u||'');if(!idx.has(key)){idx.set(key,groups.length);groups.push([])}groups[idx.get(key)].push(x)}
+ const M=ok.length;let q=groups.map(g=>Math.max(1,Math.round(k*g.length/M)));
+ let tot=q.reduce((a,b)=>a+b,0);
+ while(tot>k){let m=-1;q.forEach((v,i)=>{if(v>1&&(m<0||v>q[m]))m=i});if(m<0)break;q[m]--;tot--}
+ while(tot<k){let m=-1;q.forEach((v,i)=>{if(v<groups[i].length&&(m<0||groups[i].length-v>groups[m].length-q[m]))m=i});if(m<0)break;q[m]++;tot++}
+ const out=[];groups.forEach((g,i)=>{for(let j=0;j<q[i]&&j<g.length;j++)out.push(g[Math.min(g.length-1,Math.floor((j+.5)*g.length/q[i]))])});
+ return[...new Map(out.map(x=>[x.d,x])).values()].sort((a,b)=>a.d-b.d);
+}
+export async function retrieveSpread(env,g,s,sem,k=12){
+ sem=semNorm(sem)||'1';
+ if(!env.KB||!GN[g]||!SCIENCE_SUBJECTS.has(s)||!semesterAllowed(g,sem))return[];
+ try{
+  const base0=scopeKey(g,s,sem),h=await kvJSON(env.KB,base0+':h');
+  if(validHeader(h,g,s,sem)){
+   const np=Math.min(Math.ceil(h.n/h.ps),40),pages=await Promise.all(Array.from({length:np},(_,i)=>kvJSON(env.KB,`${base0}:${h.ver}:c:${i}`)));
+   const all=[];pages.forEach((pg,i)=>{if(Array.isArray(pg))pg.forEach((c,j)=>all.push({d:i*h.ps+j,c}))});
+   return spreadPick(all,k).map(x=>({source:'عين',verifiedByAdmin:true,stage:'ثانوي',grade:String(g),subject:s,bookTitle:x.c.b,semester:x.c.sem||h.semester,edition:x.c.e||'',u:x.c.u,l:x.c.l,p:x.c.p,t:x.c.t,_d:x.d}));
+  }
+ }catch{}
+ const arr=await loadBookChunks(env,g,s,sem);
+ return spreadPick(arr.map((c,d)=>({d,c:{b:c.bookTitle,u:c.u,l:c.l,p:c.p,t:c.t}})),k).map(x=>({...arr[x.d],_d:x.d}));
+}
+// يضيف مقاطع الدرس نفسه المجاورة للمقاطع الأعلى صلة حتى يبلغ العدد want (أسئلة أكثر من نفس الدرس بلا خروج عنه).
+export async function expandHits(env,g,s,sem,hits,want){
+ try{
+  if(!hits||!hits.length||hits.length>=want||hits.some(x=>typeof x._d!=='number'))return hits||[];
+  sem=semNorm(sem)||'1';const base0=scopeKey(g,s,sem),h=await kvJSON(env.KB,base0+':h');if(!validHeader(h,g,s,sem))return hits;
+  const cache=new Map(),chunkAt=async d=>{const i=Math.floor(d/h.ps);if(d<0||d>=h.n)return null;if(!cache.has(i))cache.set(i,await kvJSON(env.KB,`${base0}:${h.ver}:c:${i}`));const pg=cache.get(i);return pg&&pg[d%h.ps]};
+  const out=[...hits],seen=new Set(hits.map(x=>x._d));
+  for(let r=1;r<=6&&out.length<want;r++){
+   for(const t of hits){
+    for(const d of [t._d+r,t._d-r]){
+     if(out.length>=want)break;if(seen.has(d))continue;
+     const c=await chunkAt(d);if(!c||typeof c.t!=='string'||c.b!==t.bookTitle||(t.l&&c.l!==t.l)||AR(c.t).replace(/\s/g,'').length<150)continue;
+     seen.add(d);out.push({...t,u:c.u,l:c.l,p:c.p,t:c.t,_d:d,_score:0,_neighbor:true});
+    }
+   }
+  }
+  return out.sort((a,b)=>a._d-b._d);
+ }catch{return hits}
+}
+
 // ===== بحث علمي مفهرس (OpenAlex) =====
 function abstractFromIndex(idx){if(!idx||typeof idx!=='object')return'';const a=[];for(const [word,positions] of Object.entries(idx))for(const p of positions||[])a[p]=word;return a.filter(Boolean).join(' ').slice(0,1100)}
 export async function research(q){
