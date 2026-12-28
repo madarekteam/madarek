@@ -7,6 +7,7 @@ import { nowBlock, nowInfo, needsWeb, webSearch, webContext, webSources } from '
 import { analyze as brainAnalyze, runPlan, planBlock, PLAN_PROMPT, verify as brainVerify } from './mudrik-brain.js';
 import { verifyIdToken, trackStudent } from './mudrik-auth.js';
 import { smartBooks, kbScopes } from './mudrik-books.js';
+import { routeQuestion } from './mudrik-route.js';
 import { AR, tok, GN, SN, SCIENCE_SUBJECTS, semNorm, semesterAllowed, retrieve, research, runAI, modelFor, textOf, isQuotaError, J, TXT, sha, bm25, loadBookChunks } from './mudrik-core.js';
 
 const SYS=`أنت «مُدرك»: رفيق ذكي لطلاب المرحلة الثانوية. أساسك الدراسة، لكنك أيضًا مساعد يومي ممتع تجيب عن كل ما يخطر ببال الطالب. تخاطب الطالب بعربية واضحة وطبيعية.
@@ -120,14 +121,22 @@ async function core({request,env,waitUntil},emit){
  let ctx='',src=[],hits=[],qverses=[];
  // ذاكرة المحادثة: سؤال متابعة قصير («وضّح أكثر»، «وليش؟»، «هذا الدرس») يُفهم مع السؤال السابق بدل أن يضيع الكتاب منه.
  const prevU=(()=>{const p=[...ms].slice(0,-1).reverse().find(m=>m.role==='user');return p?(typeof p.content==='string'?p.content:(p.content?.[0]?.text||'')):''})();
- const nW=q.trim().split(/\s+/).filter(Boolean).length,followed=!!prevU&&nW<=9&&FOLLOW_RX.test(AR(q)),qa=followed?(prevU.slice(0,200)+' '+q).slice(0,420):q;
+ const nW=q.trim().split(/\s+/).filter(Boolean).length,followed=!!prevU&&nW<=9&&FOLLOW_RX.test(AR(q));let qa=followed?(prevU.slice(0,200)+' '+q).slice(0,420):q;
+ // فهم ذكي للسؤال (يعيد صياغته مكتملًا ويحدد المادة والصف وهل الكتاب لازم). فشله لا يضر: نكمل بالقواعد.
+ let route=null;
+ if(env.ROUTER!=='off'&&env.KB&&env.AI&&nW>=2&&!Array.isArray(last.content)&&!parseQuranRef(q)){
+  const sc0=await kbScopes(env).catch(()=>[]);
+  if(sc0.length){emit('أفهم سؤالك');route=await routeQuestion(env,{q,history:ms.slice(0,-1),scopes:sc0,gr,sb})}
+  if(route&&route.q)qa=route.q;
+ }
+ const rGr=gr||(route&&route.grade)||'',rSb=(CURRICULUM_MODES[mode]||sb)||(route&&route.subject)||'';
  const requestedSubject=CURRICULUM_MODES[mode]||sb;
  const explicitBookRequest=/من كتاب|حسب المنهج|كتاب الطالب|منصة عين|في الكتاب|في كتاب عين/.test(qa);
  const academicQuestion=/اشرح|فسر|علل|احسب|حل|ما هو|ما هي|ماذا|كيف|لماذا|قارن|عرف|اذكر|لخص|ما الفرق|استنتج|أي العبارات|اختر/.test(qa);
  const pageIntent=/(?:صفحة|صفحه|ص)\s*[:.]?\s*[0-9٠-٩]{1,3}|صفحة كم|صفحه كم|ص كم|في أي صفحة|في اي صفحة|رقم صفحة|رقم الصفحة/.test(q);
  const ownScope=!!(gr&&SCIENCE_SUBJECTS.has(requestedSubject));
- const bookish=explicitBookRequest||pageIntent||academicQuestion||!!CURRICULUM_MODES[mode];
- const looseBook=!ownScope&&!bookish&&nW>=3&&!isReligious(q);
+ const bookish=explicitBookRequest||pageIntent||academicQuestion||!!CURRICULUM_MODES[mode]||!!(route&&route.book);
+ const looseBook=!route&&!ownScope&&!bookish&&nW>=3&&!isReligious(q);
  const scopesAvail=(ownScope||bookish||looseBook)&&env.KB?await kbScopes(env):[];
  if((explicitBookRequest||(!!CURRICULUM_MODES[mode]&&academicQuestion))&&!ownScope&&!scopesAvail.length)
   return TXT('ما رُفع بعد أي كتاب من منصة عين. اطلب من الإدارة رفع الكتب أولًا.');
@@ -135,7 +144,7 @@ async function core({request,env,waitUntil},emit){
  if(q&&(scopesAvail.length||ownScope)){
   // فهرس v2 (يبحث في كل الكتب)؛ وإلا الكتب القديمة المخزّنة كمصفوفة لصف ومادة الطالب.
   if(scopesAvail.length||ownScope)emit('أبحث في كتب المنهج');
-  let sbk=scopesAvail.length?await smartBooks(env,{q:qa,gr,sb:requestedSubject,sem:semester,allowSearch:ownScope||bookish||looseBook}):{hits:[],pageCtx:'',outCtx:'',clarify:null};
+  let sbk=scopesAvail.length?await smartBooks(env,{q:qa,gr:rGr,sb:rSb,sem:semester,allowSearch:ownScope||bookish||looseBook}):{hits:[],pageCtx:'',outCtx:'',clarify:null};
   if(scopesAvail.length&&!followed&&!sbk.hits.length&&!sbk.pageCtx&&!sbk.outCtx&&!sbk.clarify&&prevU&&nW<=3)sbk=await smartBooks(env,{q:(prevU.slice(0,200)+' '+q).slice(0,420),gr,sb:requestedSubject,sem:semester,allowSearch:true});
   if(!scopesAvail.length&&ownScope)sbk.hits=await retrieve(env,gr,requestedSubject,semester,qa,4);
   if(sbk.clarify)return TXT(sbk.clarify.text+'\n[[FU]] '+sbk.clarify.chips.join(' | '));
