@@ -238,6 +238,7 @@ export function parseLessonSel(topic){
  if(m=n.match(/(درسين|درسان|الدرسين|الدروس|الدرس)\s*(?:ال)?(اخير(?:ين|ان|ه|ة)?)/)){const N=/درسين|درسان|الدرسين/.test(m[1])||/ين$|ان$/.test(m[2])?2:m[1]==='الدروس'?3:1;return{last:N}}
  if(m=n.match(/(?:^|\s)(?:اول|الاولي?)\s*(\d+)?\s*(درسين|درسان|ثلاثه\s*دروس|ثلاث\s*دروس|اربعه\s*دروس|اربع\s*دروس|خمسه\s*دروس|خمس\s*دروس|دروس|درس)/)){
   const w=m[2].replace(/\s*دروس$/,'').replace(/ه$/,'');const N=m[1]?Number(m[1]):(NUMW[w]||NUMW[m[2]]||(m[2]==='درس'?1:0));if(N>=1&&N<=12)return{first:N}}
+ if(m=n.match(/(?:صفح[هة]|ص)\s*[:.]?\s*(\d{1,3})(?!\d)/))return{page:Number(m[1])};
  if(m=n.match(/(?:الدرس|درس)\s*(\d+)\s*[-–/]\s*(\d+)/))return{label:m[1]+'-'+m[2]};
  if(m=n.match(/(?:الوحده|الفصل|الباب)\s*(\d+|[ء-ي]+)/)){const v=/^\d+$/.test(m[1])?Number(m[1]):ORD[m[1]];if(v)return{unit:v}}
  if(m=n.match(/(?:الدرس|درس)\s*(\d+|[ء-ي]+)(?:\s*و\s*(\d+|[ء-ي]+))?/)){const f=x=>x&&(/^\d+$/.test(x)?Number(x):ORD[x]);const a=f(m[1]);if(a)return{lesson:[a,f(m[2])].filter(Boolean)}}
@@ -252,6 +253,7 @@ export function lessonsOf(all){
 }
 export function pickLessons(all,sel){
  const ls=lessonsOf(all);if(!sel||!ls.length)return[];
+ if(sel.page){const r=lessonAtPage({all,lessons:ls},sel.page);return r?[ls[r.i-1]]:[]}
  if(sel.first)return ls.slice(0,sel.first);
  if(sel.last)return ls.slice(-sel.last);
  if(sel.lesson)return sel.lesson.map(i=>ls[i-1]).filter(Boolean);
@@ -284,6 +286,14 @@ export async function retrieveLessons(env,g,s,sem,sel,k=12){
 }
 
 
+// الدرس الذي تقع فيه صفحة معيّنة (من صفحات بدايات الدروس الحقيقية). null إن كانت الصفحة خارج الكتاب.
+export function lessonAtPage(cat,N){
+ const num=v=>Number(String(v==null?'':v).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+ let max=0;for(const x of cat.all){const p=num(x.c&&x.c.p);if(p>max)max=p}
+ if(!(N>=1&&N<=max))return null;
+ let best=null;cat.lessons.forEach((x,i)=>{const pn=num(x.p);if(pn>0&&pn<=N&&(!best||pn>=best.p))best={i:i+1,l:x.l,u:x.u,b:x.b,p:pn}});
+ return best;
+}
 // فهرس دروس الكتاب المرفوع (بالترتيب) مع مقاطعه، ليحدد الذكاء النطاق من الفهرس الحقيقي لا من تخمين.
 export async function scopeCatalog(env,g,s,sem){
  sem=semNorm(sem)||'1';

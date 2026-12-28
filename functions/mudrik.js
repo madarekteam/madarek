@@ -98,6 +98,7 @@ async function logGap(env,info){
  if(env.LOG_GAPS!=='1'||!env.KB)return;
  try{const day=new Date().toISOString().slice(0,10),key='gaps:'+day,cur=(await env.KB.get(key,'json'))||[];if(cur.length>=60)return;cur.push({q:info.q.slice(0,160),g:info.g,s:info.s,sem:info.sem,at:Date.now()});await env.KB.put(key,JSON.stringify(cur),{expirationTtl:14*86400})}catch{}
 }
+const FOLLOW_RX=/(?:^|\s)(?:هذا|هذه|هذي|هاذي|ذلك|تلك|هالدرس|هالموضوع|الدرس|السابق|نفسه|نفس|كمل|وضح|اشرح|مثال|اكثر|ابسط|طيب|ليش|ليه|لماذا|يعني|وبعدين|والثاني|ايضا|اعد|زد)(?:\s|$|[؟?!])/;
 const TEXT_HEADERS={'content-type':'text/plain; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-accel-buffering':'no'};
 
 async function core({request,env,waitUntil},emit){
@@ -117,21 +118,26 @@ async function core({request,env,waitUntil},emit){
  if(!ms.length||!(typeof ms.at(-1).content==='string'?ms.at(-1).content:ms.at(-1).content?.[0]?.text))return J({error:'اكتب سؤالك أولًا.'},400);
  const last=[...ms].reverse().find(m=>m.role==='user'),q=typeof last.content==='string'?last.content:(last.content?.[0]?.text||'');
  let ctx='',src=[],hits=[],qverses=[];
+ // ذاكرة المحادثة: سؤال متابعة قصير («وضّح أكثر»، «وليش؟»، «هذا الدرس») يُفهم مع السؤال السابق بدل أن يضيع الكتاب منه.
+ const prevU=(()=>{const p=[...ms].slice(0,-1).reverse().find(m=>m.role==='user');return p?(typeof p.content==='string'?p.content:(p.content?.[0]?.text||'')):''})();
+ const nW=q.trim().split(/\s+/).filter(Boolean).length,followed=!!prevU&&nW<=9&&FOLLOW_RX.test(AR(q)),qa=followed?(prevU.slice(0,200)+' '+q).slice(0,420):q;
  const requestedSubject=CURRICULUM_MODES[mode]||sb;
- const explicitBookRequest=/من كتاب|حسب المنهج|كتاب الطالب|منصة عين|في الكتاب|في كتاب عين/.test(q);
- const academicQuestion=/اشرح|فسر|علل|احسب|حل|ما هو|ما هي|ماذا|كيف|لماذا|قارن|عرف|اذكر|لخص|ما الفرق|استنتج|أي العبارات|اختر/.test(q);
+ const explicitBookRequest=/من كتاب|حسب المنهج|كتاب الطالب|منصة عين|في الكتاب|في كتاب عين/.test(qa);
+ const academicQuestion=/اشرح|فسر|علل|احسب|حل|ما هو|ما هي|ماذا|كيف|لماذا|قارن|عرف|اذكر|لخص|ما الفرق|استنتج|أي العبارات|اختر/.test(qa);
  const pageIntent=/(?:صفحة|صفحه|ص)\s*[:.]?\s*[0-9٠-٩]{1,3}|صفحة كم|صفحه كم|ص كم|في أي صفحة|في اي صفحة|رقم صفحة|رقم الصفحة/.test(q);
  const ownScope=!!(gr&&SCIENCE_SUBJECTS.has(requestedSubject));
  const bookish=explicitBookRequest||pageIntent||academicQuestion||!!CURRICULUM_MODES[mode];
- const scopesAvail=(ownScope||bookish)&&env.KB?await kbScopes(env):[];
+ const looseBook=!ownScope&&!bookish&&nW>=3&&!isReligious(q);
+ const scopesAvail=(ownScope||bookish||looseBook)&&env.KB?await kbScopes(env):[];
  if((explicitBookRequest||(!!CURRICULUM_MODES[mode]&&academicQuestion))&&!ownScope&&!scopesAvail.length)
   return TXT('ما رُفع بعد أي كتاب من منصة عين. اطلب من الإدارة رفع الكتب أولًا.');
  const curriculumIntent=!!(explicitBookRequest||pageIntent||(!!CURRICULUM_MODES[mode]&&academicQuestion))&&(ownScope||scopesAvail.length>0);
  if(q&&(scopesAvail.length||ownScope)){
   // فهرس v2 (يبحث في كل الكتب)؛ وإلا الكتب القديمة المخزّنة كمصفوفة لصف ومادة الطالب.
   if(scopesAvail.length||ownScope)emit('أبحث في كتب المنهج');
-  const sbk=scopesAvail.length?await smartBooks(env,{q,gr,sb:requestedSubject,sem:semester,allowSearch:ownScope||bookish}):{hits:[],pageCtx:'',outCtx:'',clarify:null};
-  if(!scopesAvail.length&&ownScope)sbk.hits=await retrieve(env,gr,requestedSubject,semester,q,4);
+  let sbk=scopesAvail.length?await smartBooks(env,{q:qa,gr,sb:requestedSubject,sem:semester,allowSearch:ownScope||bookish||looseBook}):{hits:[],pageCtx:'',outCtx:'',clarify:null};
+  if(scopesAvail.length&&!followed&&!sbk.hits.length&&!sbk.pageCtx&&!sbk.outCtx&&!sbk.clarify&&prevU&&nW<=3)sbk=await smartBooks(env,{q:(prevU.slice(0,200)+' '+q).slice(0,420),gr,sb:requestedSubject,sem:semester,allowSearch:true});
+  if(!scopesAvail.length&&ownScope)sbk.hits=await retrieve(env,gr,requestedSubject,semester,qa,4);
   if(sbk.clarify)return TXT(sbk.clarify.text+'\n[[FU]] '+sbk.clarify.chips.join(' | '));
   hits=sbk.hits;
   emit(hits.length?'وجدت '+hits.length+' مقاطع من الكتاب':'ما وجدت نصًا مطابقًا في الكتاب');
