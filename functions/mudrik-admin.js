@@ -52,6 +52,11 @@ export async function onRequestPost({request,env}){
  if(raw.length>120_000&&!big.has(b.action))return J({error:'حجم الطلب كبير جدًا.'},413);
 
  if(typeof b.action==='string'&&b.action.startsWith('ai_')){const r=await bookAi(env,b);if(r)return r}
+ if(b.action==='fb_list'){
+  const l=await env.KB.list({prefix:'fb:',limit:200}),names=l.keys.map(k=>k.name).sort().reverse().slice(0,40);
+  const items=(await Promise.all(names.map(n=>env.KB.get(n,'json').catch(()=>null)))).filter(Boolean);
+  return J({items,total:l.keys.length,more:!l.list_complete});
+ }
  if(b.action==='stats'){
   const scopes=[];let cursor;
   do{const l=await env.KB.list({prefix:'kb2:',cursor,limit:200});for(const k of l.keys){if(!k.name.endsWith(':h')||scopes.length>=60)continue;const h=await env.KB.get(k.name,'json');if(h)scopes.push({scope:k.name.slice(4,-2),books:h.books||[],chunks:h.n,updated:h.updated||null,verified:h.verifiedByAdmin===true})}cursor=l.list_complete?undefined:l.cursor}while(cursor&&scopes.length<60);

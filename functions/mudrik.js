@@ -237,6 +237,7 @@ async function core({request,env,waitUntil},emit){
      if(qverses.length){if(checkQuoted(ans,qverses).length)fx=(fx?fx+'\n':'')+'تنبيه: نصّ بين ﴿ ﴾ في الإجابة لا يطابق المصحف. اعتمد نص الآية في البطاقة أعلاه.'}
      else if(/﴿[^﴾]{2,}﴾/.test(ans))fx=(fx?fx+'\n':'')+'تنبيه: ورد نصّ قرآني كتبه مُدرك من غير توثيق من المصحف؛ تأكد منه من المصحف قبل الاعتماد عليه.'}
     if(fx)c.enqueue(enc.encode('\n[[FIX]]'+fx+'\n'))}
+   if(env.KB&&(ownScope||explicitBookRequest||pageIntent||CURRICULUM_MODES[mode]||(route&&route.book))&&scopesAvail.length&&!src.some(x=>x.k==='b'))src.push({k:'nb'});
    if(src.length)c.enqueue(enc.encode('\n[[SRC]]'+JSON.stringify(src)))}
  });
  // إن أعاد النموذج نصًا كاملًا بدل بث، نغلّفه بصيغة SSE ليمر عبر المسار نفسه.
