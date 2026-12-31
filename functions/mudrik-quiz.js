@@ -1,4 +1,4 @@
-import { retrieve, retrieveSpread, expandHits, parseLessonSel, retrieveLessons, scopeCatalog, hitsForLessons, lessonAtPage, runAI, textOf, tok, AR } from './mudrik-core.js';
+import { loadAll, bm25, retrieve, retrieveSpread, expandHits, parseLessonSel, retrieveLessons, scopeCatalog, hitsForLessons, lessonAtPage, runAI, textOf, tok, AR } from './mudrik-core.js';
 import { kbScopes } from './mudrik-books.js';
 import { topicsFor } from './mudrik-map.js';
 import { verifyIdToken, trackQuiz } from './mudrik-auth.js';
@@ -102,8 +102,53 @@ export function solveAgrees(raw,qs){
 // (2) يكتب فقط صيغة السؤال والمشتتات، و(3) نركّب نحن الخيارات ونحدد المفتاح آليًا، ثم يتحقق حلّ أعمى من أن السؤال يتفق مع جملته.
 const QSTOP=new Set(['ماذا','ما','هو','هي','من','اي','اين','متى','كيف','لماذا','التالي','التاليه','يسمي','تسمي','يعد','تعد','الذي','التي','عن','في','علي','الي','هذا','هذه','تقوم','يقوم','تسمى','يسمى']);
 const PRON=/^(?:و|ف)?(?:هو|هي|هذا|هذه|هذان|ذلك|تلك|هؤلاء|هم|هن|لذلك|وهذا)(?:\s|$)/;
+// ===== بنوك أسئلة الكتاب (تقويم نهاية الوحدة) + تنويع الأسئلة بين الاختبارات =====
+// أسئلة التقويم في الكتاب بلا مفاتيح إجابة، فلا ننقلها كما هي: نستعملها «بذورًا» تدلّ على ما يهتم به الكتاب، ثم نبحث عن المقطع الذي يجيب
+// كل سؤال ونطلب من الذكاء حقائق حرفية تجيبها؛ وتبقى كل الأسئلة مبنية على نص الدرس ومفحوصة كما سبق.
+const BANK_HEAD=/(اسئله|تقويم|اختر الاجابه|مراجعه (?:ال)?(?:وحده|فصل)|اختبار مقنن|اتقان المفاهيم|التفكير الناقد|بنك|تدريبات)/;
+export function isBankText(t){
+ const raw=String(t||''),a=AR(raw),qm=(raw.match(/[؟?]/g)||[]).length,mc=(a.match(/(?:^|\s)[abcdابجد][)\-.]\s/g)||[]).length;
+ return(BANK_HEAD.test(a.slice(0,140))&&qm>=2)||qm>=5||mc>=8;
+}
+const STEM_START=/^(?:ما|ماذا|كيف|لماذا|علل|فسر|قارن|اذكر|عرف|وضح|اشرح|عدد|بين|صف|اي|هل|متى|اين|من)(?:[\s:：]|$)/;
+export function bankStems(t){
+ const out=[];
+ for(const raw of String(t||'').split(/\n+|(?<=[؟?])\s+/)){
+  const s=raw.replace(/^[\s\d٠-٩]+[.\-)\u06D4:]\s*/,'').replace(/^[\s•\-–]+/,'').replace(/\s+/g,' ').trim();
+  if(s.length<12||s.length>220)continue;
+  if(/[؟?]$/.test(s)||STEM_START.test(AR(s)))out.push(s);
+ }
+ return[...new Set(out)];
+}
+// يضيف للمقاطع المختارة المقاطع التي تجيب عن أسئلة تقويم الوحدة، ويربط كل مقطع بالأسئلة (_stems)
+export function bankSeeds(all,shape,hits,broad,max=6){
+ if(!Array.isArray(all)||!hits.length)return{hits,stems:0};
+ const ukey=(b,u)=>String(b||'')+'|'+String(u||''),lkey=(b,l)=>String(b||'')+'|'+String(l||'');
+ const units=new Set(hits.map(h=>ukey(h.bookTitle,h.u))),lessons=new Set(hits.map(h=>lkey(h.bookTitle,h.l)));
+ const bank=[],prose=[];
+ for(const x of all){if(!x||!x.c||typeof x.c.t!=='string')continue;(isBankText(x.c.t)?bank:prose).push(x)}
+ if(!bank.length)return{hits,stems:0};
+ const stems=[];for(const x of bank){if(!units.has(ukey(x.c.b,x.c.u)))continue;for(const st of bankStems(x.c.t))stems.push(st)}
+ if(!stems.length)return{hits,stems:0};
+ const docs=prose.filter(x=>units.has(ukey(x.c.b,x.c.u))&&(broad||lessons.has(lkey(x.c.b,x.c.l)))&&AR(x.c.t).replace(/\s/g,'').length>=150).map(x=>({x,t:x.c.t,w:tok(x.c.t)}));
+ if(!docs.length)return{hits,stems:0};
+ const out=hits.map(h=>({...h})),byD=new Map(out.filter(h=>typeof h._d==='number').map(h=>[h._d,h])),added=[];let n=0;
+ for(const st of stems.slice(0,60)){
+  const r=bm25(st,docs,1)[0];if(!r)continue;
+  let h=byD.get(r.x.d);
+  if(!h){if(added.length>=max)continue;h={...shape(r.x)};byD.set(r.x.d,h);added.push(h)}
+  h._stems=h._stems||[];if(h._stems.length<2&&!h._stems.includes(st)){h._stems.push(st);n++}
+ }
+ return{hits:[...out,...added].sort((a,b)=>(a._d??0)-(b._d??0)),stems:n};
+}
+export const passageKey=h=>factKey(String(h&&h.bookTitle||'')+'|'+String(h&&h.p||'')+'|'+String(h&&h.t||'').slice(0,60));
+// يفضّل المقاطع الأقل ظهورًا في اختبارات الطالب السابقة (cnt: مفتاح المقطع ← عدد المرات)، مع عشوائية خفيفة بين المتساوية
+export function rankFresh(hits,cnt,want){
+ const sc=new Map(hits.map(h=>[h,(cnt.get(passageKey(h))||0)+Math.random()*.9]));
+ return[...hits].sort((a,b)=>sc.get(a)-sc.get(b)).slice(0,want).sort((a,b)=>(a._d??0)-(b._d??0));
+}
 export function factsPrompt(hits,m,stText){
- return `اقرأ المقاطع التالية من كتاب الطالب واستخرج منها ${m} حقيقة علمية تصلح لأسئلة اختبار.\nلكل حقيقة: "src" رقم المقطع، و"sentence" جملة كاملة منسوخة حرفيًا من المقطع كما هي دون تغيير أي حرف، و"answer" المصطلح أو الاسم أو الرقم أو العبارة القصيرة (من كلمة إلى أربع كلمات) الموجود داخل الجملة نفسها والذي يكون جوابًا لسؤال عن هذه الجملة.\nالشروط: الجملة تذكر موضوعها بالاسم صراحة (لا تبدأ بـ هو/هي/هذا/ذلك)، وليست سؤالًا ولا تمرينًا ولا عنوانًا، والحقائق من موضوعات مختلفة وموزعة على المقاطع، ولا تكرر حقيقة.\nأخرج JSON فقط: {"facts":[{"src":1,"sentence":"...","answer":"..."}]}${stText}`;
+ return `اقرأ المقاطع التالية من كتاب الطالب واستخرج منها ${m} حقيقة علمية تصلح لأسئلة اختبار.\nلكل حقيقة: "src" رقم المقطع، و"sentence" جملة كاملة منسوخة حرفيًا من المقطع كما هي دون تغيير أي حرف، و"answer" المصطلح أو الاسم أو الرقم أو العبارة القصيرة (من كلمة إلى أربع كلمات) الموجود داخل الجملة نفسها والذي يكون جوابًا لسؤال عن هذه الجملة.\nالشروط: الجملة تذكر موضوعها بالاسم صراحة (لا تبدأ بـ هو/هي/هذا/ذلك)، وليست سؤالًا ولا تمرينًا ولا عنوانًا، والحقائق من موضوعات مختلفة وموزعة على المقاطع، ولا تكرر حقيقة.${hits.some(h=>h._stems&&h._stems.length)?'\nبعض المقاطع يتبعها أسئلة من تقويم الكتاب نفسه؛ فضّل استخراج الحقائق التي تجيب عن هذه الأسئلة لأنها ما يركّز عليه الكتاب.':''}\nأخرج JSON فقط: {"facts":[{"src":1,"sentence":"...","answer":"..."}]}${stText}`;
 }
 export function readFacts(raw,hits){
  const d=extractJSON(raw);const arr=d&&Array.isArray(d.facts)?d.facts:[];const out=[],seen=new Set();
@@ -198,8 +243,9 @@ export async function onRequestPost({request,env}){
   const n=Math.max(2,Math.min(20,Number.parseInt(b.count,10)||10));const isQ=['qk','ql','qm'].includes(subject);const types=isQ?['mcq']:(Array.isArray(b.types)?[...new Set(b.types.filter(x=>TYPES.has(x)))]:['mcq','tf']);
   const difficulty=['سهل','متوسط','صعب','متدرج'].includes(b.difficulty)?b.difficulty:'متدرج';
   if(topic.length<3)return J({error:'اكتب موضوعًا واضحًا للاختبار.'},400);if(!types.length)return J({error:'اختر نوع سؤال واحدًا على الأقل.'},400);
+  const seenArr=(Array.isArray(b.seen)?b.seen:[]).map(String).filter(x=>/^[fp]:[0-9a-z]+-\d+$/.test(x)).slice(-400),seenSet=new Set(seenArr),pCnt=new Map();for(const x of seenArr)if(x[0]==='p')pCnt.set(x.slice(2),(pCnt.get(x.slice(2))||0)+1);
   let bookHits=[],bookMeta=null,useG=grade,useSem=semester,selLabel='';
-  const want=Math.max(6,Math.min(16,Math.ceil(n*.8))),broad=isBroad(topic,subject);
+  const want=Math.max(6,Math.min(16,Math.ceil(n*.8))),pool=pCnt.size?Math.min(24,want*2):want,broad=isBroad(topic,subject);
   if(SCIENCE.has(subject)){
    const sc=await pickScope(env,grade,subject,semester);
    if(sc){useG=sc.g;useSem=sc.sem;
@@ -213,24 +259,28 @@ export async function onRequestPost({request,env}){
      if(dec&&dec.scope==='unclear'){if(!clarified)return J({clarify:{question:dec.question,options:dec.options}});dec={scope:'whole'}}
      if(!dec&&cat){ // الذكاء غير متاح: احتياط بقواعد بسيطة
       const sel=parseLessonSel(request);
-      if(sel){const r=await retrieveLessons(env,useG,subject,useSem,sel,Math.min(want,12));if(!r)return J({error:'ما قدرت أحدد هذه الدروس في الكتاب المرفوع. اكتب اسم الدرس كما هو في الكتاب.'},422);bookHits=r.hits;selLabel=r.lessons.slice(0,6).join('، ')}
+      if(sel){const r=await retrieveLessons(env,useG,subject,useSem,sel,Math.min(pool,pCnt.size?24:12));if(!r)return J({error:'ما قدرت أحدد هذه الدروس في الكتاب المرفوع. اكتب اسم الدرس كما هو في الكتاب.'},422);bookHits=r.hits;selLabel=r.lessons.slice(0,6).join('، ')}
      }
-     if(dec&&dec.scope==='lessons'){const r=hitsForLessons(cat,dec.lessons,Math.min(want,12));if(r){bookHits=r.hits;selLabel=r.lessons.slice(0,6).join('، ')}else dec=null}
+     if(dec&&dec.scope==='lessons'){const r=hitsForLessons(cat,dec.lessons,Math.min(pool,pCnt.size?24:12));if(r){bookHits=r.hits;selLabel=r.lessons.slice(0,6).join('، ')}else dec=null}
      if(!bookHits.length){
-      if(dec&&dec.scope==='whole'||(!dec&&broad))bookHits=await retrieveSpread(env,useG,subject,useSem,want);
-      else{bookHits=await retrieve(env,useG,subject,useSem,dec&&dec.scope==='topic'?dec.topic:topic,Math.min(want,8));bookHits=await expandHits(env,useG,subject,useSem,bookHits,want)}
+      if(dec&&dec.scope==='whole'||(!dec&&broad))bookHits=await retrieveSpread(env,useG,subject,useSem,pool);
+      else{bookHits=await retrieve(env,useG,subject,useSem,dec&&dec.scope==='topic'?dec.topic:topic,Math.min(pool,pCnt.size?14:8));bookHits=await expandHits(env,useG,subject,useSem,bookHits,pool)}
      }
+     // تنويع: نفضّل المقاطع التي لم تظهر للطالب في اختباراته السابقة
+     if(bookHits.length&&pCnt.size)bookHits=rankFresh(bookHits,pCnt,want);else if(bookHits.length>want)bookHits=bookHits.slice(0,want);
+     // بنك أسئلة الكتاب: مقاطع تجيب عن أسئلة تقويم الوحدة تُضاف وتُربط بأسئلتها
+     if(bookHits.length&&env.QUIZ_BANK!=='0'){try{const L=cat&&cat.all?cat:await loadAll(env,useG,subject,useSem),r=bankSeeds(L.all,L.shape,bookHits,broad||(dec&&dec.scope==='whole'),Math.max(2,Math.ceil(want/3)));bookHits=r.hits}catch{}}
     }catch{bookHits=[]}
    }
    if(bookHits.length)bookMeta={source:'منصة عين',grade:useG,subject,semester:useSem,books:[...new Set(bookHits.map(x=>x.bookTitle))],references:bookHits.map(x=>({bookTitle:x.bookTitle,unit:x.u,lesson:x.l,page:x.p,semester:x.semester,edition:x.edition}))};
   }
   const practiceRule=['qk','ql','qm'].includes(subject)?'\nأنشئ أسئلة تدريبية أصلية غير منقولة من اختبار رسمي. لا تصفها بأنها أسئلة رسمية أو مسرّبة. ركّز على قياس المهارة، وأرفق تفسيرًا تعليميًا واضحًا.':'';
-  const sourceText=bookHits.length?'\n\nمصادر المنهج المعتمدة من كتب عين للمرحلة الثانوية فقط:\n'+bookHits.map((x,i)=>`[مقطع ${i+1}] ${x.bookTitle} — ${[x.semester,x.edition,x.u,x.l,x.p&&'ص '+x.p].filter(Boolean).join(' — ')}\n${x.t}`).join('\n\n'):'';
+  const sourceText=bookHits.length?'\n\nمصادر المنهج المعتمدة من كتب عين للمرحلة الثانوية فقط:\n'+bookHits.map((x,i)=>`[مقطع ${i+1}] ${x.bookTitle} — ${[x.semester,x.edition,x.u,x.l,x.p&&'ص '+x.p].filter(Boolean).join(' — ')}\n${x.t}${x._stems&&x._stems.length?'\n[أسئلة تقويم الكتاب عن هذا المقطع: '+x._stems.join(' | ')+']':''}`).join('\n\n'):'';
   const sourceRule=bookHits.length?'\nقيد إلزامي: يجب أن تكون كل الأسئلة والإجابات والتفسيرات مستندة حصريًا إلى المقاطع أعلاه. لا تستخدم معلومات خارجها. إذا لم تكفِ المقاطع لإنشاء العدد المطلوب من الأسئلة المؤكدة، أخرج كائن JSON يحتوي على error يوضح عدم كفاية المصدر بدل اختراع الأسئلة.':''; 
   const subjLabel=SUBJECTS[subject],gradeLabel=grade==='any'?'المرحلة الثانوية':GRADES[grade],mp=lessonInfo(grade,subject,selLabel||lesson);
   const BK='\nمخطط القدرات الكمي: وزّع الأسئلة على: نسب وتناسب ونسبة مئوية، معادلات وجبر، هندسة (مساحة، محيط، زوايا)، سرعة وزمن وعمل، إحصاء واحتمال بسيط، وأسئلة المقارنة بين كميتين. في سؤال المقارنة اكتب «القيمة الأولى: … القيمة الثانية: …» وخياراته دائمًا: القيمة الأولى أكبر / القيمة الثانية أكبر / القيمتان متساويتان / المعطيات غير كافية. احسب كل إجابة مرتين وتأكد منها، وتجنب الأرقام المعقدة.',BL='\nمخطط القدرات اللفظي: وزّع الأسئلة على: التناظر اللفظي (زوج كلمات ثم أربعة أزواج بنفس العلاقة)، إكمال الجمل (فراغ أو فراغان)، الخطأ السياقي (جملة فيها كلمة غير مناسبة للسياق، واطلب تحديدها)، المفردة الشاذة، واستيعاب المقروء (فقرة من 3 إلى 5 أسطر داخل نص السؤال ثم سؤال عنها). اكتب كل شيء داخل نص السؤال، ولا تستعمل الصح والخطأ إطلاقًا.';const blueprint=subject==='qk'?BK:subject==='ql'?BL:subject==='qm'?BK+BL+'\nوزّع الأسئلة بالتساوي تقريبًا بين الكمي واللفظي.':'';
   const levelRule=isQ?'':`\nالأسئلة لطلاب ${gradeLabel} في السعودية وبمستوى كتب المنهج. اربط كل سؤال مباشرة بالموضوع «${topic}»${mp?'، وبالدرس «'+mp+'»':''} ولا تخرج عنه. وتجنّب الأسئلة التافهة أو الحفظ السطحي أو أسئلة الصح والخطأ البديهية؛ اجعل نصف الأسئلة على الأقل تقيس الفهم والتطبيق.`;
-  const stOf=hits=>hits.length?'\n\nمصادر المنهج المعتمدة من كتب عين للمرحلة الثانوية فقط:\n'+hits.map((x,i)=>`[مقطع ${i+1}] ${x.bookTitle} — ${[x.semester,x.edition,x.u,x.l,x.p&&'ص '+x.p].filter(Boolean).join(' — ')}\n${x.t}`).join('\n\n'):'';
+  const stOf=hits=>hits.length?'\n\nمصادر المنهج المعتمدة من كتب عين للمرحلة الثانوية فقط:\n'+hits.map((x,i)=>`[مقطع ${i+1}] ${x.bookTitle} — ${[x.semester,x.edition,x.u,x.l,x.p&&'ص '+x.p].filter(Boolean).join(' — ')}\n${x.t}${x._stems&&x._stems.length?'\n[أسئلة تقويم الكتاب عن هذا المقطع: '+x._stems.join(' | ')+']':''}`).join('\n\n'):'';
   const EVJ=',"src":1,"evidence":"اقتباس حرفي من المقطع"';
   const evRule='\nقبل كتابة أي سؤال تأكد أن الإجابة الصحيحة مذكورة في المقطع وأنها تخص الكائن أو المفهوم المسؤول عنه السؤال نفسه؛ ولا تخلط بين كائنات أو مفاهيم مختلفة (مثل جهاز الخط الجانبي للأسماك والغشاء الطبلي للبرمائيات). يجب أن يكون خيار واحد فقط صحيحًا، وكل خيار خاطئ مفهومًا حقيقيًا من المجال لكنه لا ينطبق على المطلوب.\nلكل سؤال أضف حقلين: "src" (رقم المقطع الذي استندت إليه) و"evidence" (اقتباس حرفي منسوخ كما هو من ذلك المقطع، من 5 إلى 15 كلمة، يثبت الإجابة الصحيحة). لا تكتب أي سؤال لا تجد له اقتباسًا حرفيًا في المقاطع؛ ولا تسأل عن شيء غير مذكور فيها حتى لو كنت تعرفه صحيحًا.';
   const broadRule='\nهذا اختبار شامل لكتاب المنهج: وزّع الأسئلة على مقاطع مختلفة من المقاطع المعطاة ولا تركز على مقطع أو وحدة واحدة.';
@@ -244,7 +294,7 @@ export async function onRequestPost({request,env}){
    if(hits.length&&factsOn&&depth<2){ // المسار الأدق: حقائق حرفية من الكتاب → سؤال → حلّ أعمى
     try{
      const m=Math.min(16,Math.ceil(k*1.7)+1);
-     const facts=readFacts(textOf(await ask(SYS_GEN,factsPrompt(hits,m,stOf(hits)),m,.1)),hits).slice(0,Math.ceil(k*1.5)+1);
+     const facts=readFacts(textOf(await ask(SYS_GEN,factsPrompt(hits,m,stOf(hits)),m,.1)),hits).map(f=>({f,n:seenSet.has('f:'+factKey(f.sentence))?1:0})).sort((a,b)=>a.n-b.n).map(x=>x.f).slice(0,Math.ceil(k*1.5)+1);
      if(facts.length){
       const tfIdx=new Set(types.includes('tf')?facts.map((_,i)=>i).filter(i=>(i%4===3)&&(types.includes('mcq')||true)):[]);
       if(!types.includes('mcq'))facts.forEach((_,i)=>tfIdx.add(i));
@@ -258,6 +308,7 @@ export async function onRequestPost({request,env}){
        }catch{qs=[]}
       }
       const badK=await Promise.all(qs.map(x=>env.QUIZ?env.QUIZ.get('bad:'+factKey(x.evidence)).catch(()=>null):null));qs=qs.filter((_,i)=>!badK[i]); // أسئلة أبلغ عنها طلاب لا تظهر مجددًا
+      qs.forEach(x=>{const h=hits[(x.src||0)-1];if(h)x.pk=passageKey(h)});
       const seenA=new Set(avoid.map(x=>squash(x)));qs=qs.filter(x=>!seenA.has(squash(x.question))).slice(0,k);
       if(qs.length>=Math.max(1,Math.ceil(k*.6))){g={title:topic.slice(0,80)||'اختبار',questions:qs};fromFacts=true}
      }
@@ -302,10 +353,11 @@ export async function onRequestPost({request,env}){
    const more=await doBatch(n-qs.length,bookHits,1,1);if(more.g){for(const x of more.g.questions){const sg=sig(x);if(!seenQ.has(sg)&&generated.questions.length<n){seenQ.add(sg);generated.questions.push(x)}}}
   }
   generated.questions=generated.questions.slice(0,n);{const nn=generated.questions.length;if(nn<Math.max(2,Math.ceil(n*.6))||!validQuiz(generated,nn,types))return J({error:'لم ينتج النموذج اختبارًا منسقًا بالدقة المطلوبة. جرّب موضوعًا أو عدد أسئلة أقل.'},502)}
+  const fresh=generated.questions.flatMap(x=>['f:'+factKey(x.evidence||x.question),x.pk?'p:'+x.pk:null]).filter(Boolean);
   const id=crypto.randomUUID(),questions=generated.questions.map((x,i)=>({id:i,type:x.type,question:x.question,options:x.type==='mcq'?x.options.map(v=>String(v).slice(0,300)):undefined}));
   const key=generated.questions.map(x=>({type:x.type,answer:x.type==='mcq'?x.answerIndex:x.answerBool,explanation:x.explanation.slice(0,1000),concept:x.concept.slice(0,120),ev:String(x.evidence||x.question).slice(0,300)}));
   await env.QUIZ.put('quiz:'+id,JSON.stringify({topic,subject,grade,title:(qTitle||String(generated.title||topic)).slice(0,100),questions,key,source:bookMeta,general:!bookMeta,created:Date.now()}),{expirationTtl:60*60*4});
-  return J({id,title:(qTitle||String(generated.title||topic)).slice(0,100),topic,subject,grade,difficulty,questions,source:bookMeta,general:!bookMeta,expiresIn:14400});
+  return J({id,fresh,title:(qTitle||String(generated.title||topic)).slice(0,100),topic,subject,grade,difficulty,questions,source:bookMeta,general:!bookMeta,expiresIn:14400});
  }
  if(b.action==='submit'){
   const id=String(b.id||'');if(!/^[0-9a-f-]{36}$/i.test(id))return J({error:'معرّف الاختبار غير صالح.'},400);

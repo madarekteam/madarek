@@ -124,9 +124,9 @@ async function core({request,env,waitUntil},emit){
  const nW=q.trim().split(/\s+/).filter(Boolean).length,followed=!!prevU&&nW<=9&&FOLLOW_RX.test(AR(q));let qa=followed?(prevU.slice(0,200)+' '+q).slice(0,420):q;
  // فهم ذكي للسؤال (يعيد صياغته مكتملًا ويحدد المادة والصف وهل الكتاب لازم). فشله لا يضر: نكمل بالقواعد.
  let route=null;
- if(env.ROUTER!=='off'&&env.KB&&env.AI&&nW>=2&&!Array.isArray(last.content)&&!parseQuranRef(q)){
+ if(env.ROUTER!=='off'&&env.KB&&env.AI&&nW>=1&&!Array.isArray(last.content)&&!parseQuranRef(q)){
   const sc0=await kbScopes(env).catch(()=>[]);
-  if(sc0.length){emit('أفهم سؤالك');route=await routeQuestion(env,{q,history:ms.slice(0,-1),scopes:sc0,gr,sb})}
+  if(sc0.length){route=await routeQuestion(env,{q,history:ms.slice(0,-1),scopes:sc0,gr,sb})}
   if(route&&route.q)qa=route.q;
  }
  const rGr=gr||(route&&route.grade)||'',rSb=(CURRICULUM_MODES[mode]||sb)||(route&&route.subject)||'';
@@ -134,22 +134,24 @@ async function core({request,env,waitUntil},emit){
  const explicitBookRequest=/من كتاب|حسب المنهج|كتاب الطالب|منصة عين|في الكتاب|في كتاب عين/.test(qa);
  const academicQuestion=/اشرح|فسر|علل|احسب|حل|ما هو|ما هي|ماذا|كيف|لماذا|قارن|عرف|اذكر|لخص|ما الفرق|استنتج|أي العبارات|اختر/.test(qa);
  const pageIntent=/(?:صفحة|صفحه|ص)\s*[:.]?\s*[0-9٠-٩]{1,3}|صفحة كم|صفحه كم|ص كم|في أي صفحة|في اي صفحة|رقم صفحة|رقم الصفحة/.test(q);
- const ownScope=!!(gr&&SCIENCE_SUBJECTS.has(requestedSubject));
- const bookish=explicitBookRequest||pageIntent||academicQuestion||!!CURRICULUM_MODES[mode]||!!(route&&route.book);
+ // الفاهم قرّر أن السؤال ليس عن المنهج (شعر، مجاملة، حوار...) ← لا بحث في الكتب ولا خطوات بحث، إلا إن طلب الطالب الكتاب أو صفحة صراحة.
+ const bookOff=!!route&&route.book===false&&!explicitBookRequest&&!pageIntent;
+ const ownScope=!bookOff&&!!(gr&&SCIENCE_SUBJECTS.has(requestedSubject));
+ const bookish=!bookOff&&(explicitBookRequest||pageIntent||academicQuestion||!!CURRICULUM_MODES[mode]||!!(route&&route.book));
  const looseBook=!route&&!ownScope&&!bookish&&nW>=3&&!isReligious(q);
  const scopesAvail=(ownScope||bookish||looseBook)&&env.KB?await kbScopes(env):[];
- if((explicitBookRequest||(!!CURRICULUM_MODES[mode]&&academicQuestion))&&!ownScope&&!scopesAvail.length)
+ if((explicitBookRequest||(!bookOff&&!!CURRICULUM_MODES[mode]&&academicQuestion))&&!ownScope&&!scopesAvail.length)
   return TXT('ما رُفع بعد أي كتاب من منصة عين. اطلب من الإدارة رفع الكتب أولًا.');
- const curriculumIntent=!!(explicitBookRequest||pageIntent||(!!CURRICULUM_MODES[mode]&&academicQuestion))&&(ownScope||scopesAvail.length>0);
+ const curriculumIntent=!!(explicitBookRequest||pageIntent||(!bookOff&&!!CURRICULUM_MODES[mode]&&academicQuestion))&&(ownScope||scopesAvail.length>0);
  if(q&&(scopesAvail.length||ownScope)){
   // فهرس v2 (يبحث في كل الكتب)؛ وإلا الكتب القديمة المخزّنة كمصفوفة لصف ومادة الطالب.
-  if(scopesAvail.length||ownScope)emit('أبحث في كتب المنهج');
+  const bkName=SN[rSb]?'كتاب '+SN[rSb]:'كتب المنهج';emit('أبحث في '+bkName);
   let sbk=scopesAvail.length?await smartBooks(env,{q:qa,gr:rGr,sb:rSb,sem:semester,allowSearch:ownScope||bookish||looseBook}):{hits:[],pageCtx:'',outCtx:'',clarify:null};
   if(scopesAvail.length&&!followed&&!sbk.hits.length&&!sbk.pageCtx&&!sbk.outCtx&&!sbk.clarify&&prevU&&nW<=3)sbk=await smartBooks(env,{q:(prevU.slice(0,200)+' '+q).slice(0,420),gr,sb:requestedSubject,sem:semester,allowSearch:true});
   if(!scopesAvail.length&&ownScope)sbk.hits=await retrieve(env,gr,requestedSubject,semester,qa,4);
   if(sbk.clarify)return TXT(sbk.clarify.text+'\n[[FU]] '+sbk.clarify.chips.join(' | '));
   hits=sbk.hits;
-  emit(hits.length?'وجدت '+hits.length+' مقاطع من الكتاب':'ما وجدت نصًا مطابقًا في الكتاب');
+  emit(hits.length?'وجدت '+(hits.length===1?'مقطعًا':hits.length===2?'مقطعين':hits.length+(hits.length<=10?' مقاطع':' مقطعًا'))+' في '+bkName:'ما وجدت نصًا مطابقًا في '+bkName);
   if(sbk.pageCtx)ctx+=sbk.pageCtx;
   if(sbk.outCtx)ctx+=sbk.outCtx;
   if(hits.length&&!sbk.pageCtx)ctx+=bookContext(hits);
@@ -203,7 +205,8 @@ async function core({request,env,waitUntil},emit){
   }catch{}
  }
  for(const x of brain.src)src.push(x);
- const system=SYS+(cardsOn?'\n\n'+CARDS:'')+nowBlock()+memBlock+'\n\n'+MODES[mode]+(relig?RELIGION_RULE:'')+(gr?'\nالصف المحدد: '+GN[gr]+'.':'')+(requestedSubject&&SN[requestedSubject]?' المادة: '+SN[requestedSubject]+'.':'')+(gr&&requestedSubject?mapText(gr,requestedSubject):'')+ctx+sourceRule+(brain.block||'')+(longAns?'\nالطالب طلب التفصيل: فصّل بقدر الحاجة بوضوح وترتيب.':'');
+ const freeNote=bookOff?'\n\nهذا الطلب عام وليس من المنهج: أجب عنه بشكل طبيعي وبكل قدراتك، وتجاهل أي قيد على الكتاب أو المادة، ولا تذكر الكتب أو الصفحات.':'';
+ const system=SYS+(cardsOn?'\n\n'+CARDS:'')+nowBlock()+memBlock+'\n\n'+MODES[mode]+freeNote+(relig?RELIGION_RULE:'')+(gr?'\nالصف المحدد: '+GN[gr]+'.':'')+(requestedSubject&&SN[requestedSubject]?' المادة: '+SN[requestedSubject]+'.':'')+(gr&&requestedSubject?mapText(gr,requestedSubject):'')+ctx+sourceRule+(brain.block||'')+(longAns?'\nالطالب طلب التفصيل: فصّل بقدر الحاجة بوضوح وترتيب.':'');
  const think=env.THINK==='1';
  const smartQ=Array.isArray(last.content)||['tm','tp','tc','tb','qk','ql','qm','check','hint'].includes(mode)||/[=+\-×÷^√∫]\s*\d|\d\s*[=+\-×÷^√]|معادل|مسأل|احسب|حل\b/.test(q);
  let stream;
@@ -237,7 +240,7 @@ async function core({request,env,waitUntil},emit){
      if(qverses.length){if(checkQuoted(ans,qverses).length)fx=(fx?fx+'\n':'')+'تنبيه: نصّ بين ﴿ ﴾ في الإجابة لا يطابق المصحف. اعتمد نص الآية في البطاقة أعلاه.'}
      else if(/﴿[^﴾]{2,}﴾/.test(ans))fx=(fx?fx+'\n':'')+'تنبيه: ورد نصّ قرآني كتبه مُدرك من غير توثيق من المصحف؛ تأكد منه من المصحف قبل الاعتماد عليه.'}
     if(fx)c.enqueue(enc.encode('\n[[FIX]]'+fx+'\n'))}
-   if(env.KB&&(ownScope||explicitBookRequest||pageIntent||CURRICULUM_MODES[mode]||(route&&route.book))&&scopesAvail.length&&!src.some(x=>x.k==='b'))src.push({k:'nb'});
+   if(env.KB&&(ownScope||explicitBookRequest||pageIntent||(!bookOff&&CURRICULUM_MODES[mode])||(route&&route.book))&&scopesAvail.length&&!src.some(x=>x.k==='b'))src.push({k:'nb'});
    if(src.length)c.enqueue(enc.encode('\n[[SRC]]'+JSON.stringify(src)))}
  });
  // إن أعاد النموذج نصًا كاملًا بدل بث، نغلّفه بصيغة SSE ليمر عبر المسار نفسه.
